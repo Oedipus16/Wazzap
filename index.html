@@ -1,0 +1,3671 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Wazzapp</title>
+<style>
+  :root {
+    --bg-main: #0b141a;
+    --bg-header: #14171a;
+    --bg-panel: #111417;
+    --bg-card: #181c20;
+    --bubble-ai: #202c33;
+    --bubble-user: #005c4b;
+    --text-main: #e9edef;
+    --text-sub: #8696a0;
+    --accent: #00a884;
+    --accent-blue: #3b82f6;
+    --border: #2a3139;
+    --danger: #ef4444;
+    --chat-font-size: 14.5px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg-main); color: var(--text-main); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+
+  .view { display: none; flex-direction: column; height: 100%; width: 100%; }
+  .view.active { display: flex; }
+
+  /* Header */
+  .header {
+    background: var(--bg-header); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border); z-index: 20; min-height: 56px;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; overflow: hidden; }
+  .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .header-title { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .header-sub { font-size: 12px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-btn { background: none; border: none; color: var(--text-main); font-size: 19px; cursor: pointer; padding: 6px 8px; border-radius: 50%; flex-shrink: 0; }
+  .icon-btn:active { background: rgba(255,255,255,0.12); }
+
+  .top-profile-btn {
+    width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #374151; overflow: hidden;
+    background: #1f2937; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; padding: 0; flex-shrink: 0;
+  }
+  .top-profile-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Left Navigation Drawer */
+  .drawer-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 90; }
+  .drawer-backdrop.active { display: block; }
+  .drawer {
+    position: fixed; top: 0; bottom: 0; left: -290px; width: 275px; background: #14171a;
+    border-right: 1px solid var(--border); z-index: 100; transition: left 0.22s ease;
+    display: flex; flex-direction: column; overflow-y: auto;
+  }
+  .drawer.open { left: 0; }
+  .drawer-brand {
+    padding: 16px 18px; font-size: 19px; font-weight: 800; letter-spacing: 0.5px;
+    display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #22272c; color: #fff;
+  }
+  .drawer-section { padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid #22272c; }
+  .drawer-item {
+    display: flex; align-items: center; justify-content: space-between; padding: 10px 12px;
+    border-radius: 8px; color: #d1d5db; font-size: 14.5px; font-weight: 500; cursor: pointer; background: none; border: none; text-align: left; width: 100%;
+  }
+  .drawer-item:active { background: #23282e; color: #fff; }
+  .drawer-item-left { display: flex; align-items: center; gap: 12px; }
+  .drawer-sub { padding-left: 26px; display: flex; flex-direction: column; gap: 2px; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 6px; font-weight: 600; }
+  .badge-new { background: #1d4ed8; color: #dbeafe; }
+  .badge-beta { background: #0369a1; color: #e0f2fe; }
+  .badge-gold { background: #78350f; color: #fbbf24; }
+  .badge-gray { background: #262b33; color: #9ca3af; }
+  .badge-err { background: #7f1d1d; color: #fecaca; }
+
+  /* In-Chat Three-Dot Dropdown Menu */
+  .chat-dropdown {
+    display: none; position: fixed; top: 56px; right: 12px; width: 265px; max-height: 82dvh; overflow-y: auto;
+    background: #1e2328; border: 1px solid #323942; border-radius: 12px; z-index: 95;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.65); padding: 6px 0;
+  }
+  .chat-dropdown.active { display: block; }
+  .dd-item {
+    display: flex; align-items: flex-start; gap: 12px; padding: 11px 16px; width: 100%;
+    background: none; border: none; color: #f3f4f6; text-align: left; cursor: pointer; font-size: 14px;
+  }
+  .dd-item:active { background: #2c333a; }
+  .dd-icon { font-size: 17px; width: 22px; text-align: center; flex-shrink: 0; margin-top: 1px; }
+  .dd-title { font-weight: 500; display: block; }
+  .dd-sub { font-size: 11.5px; color: #9ca3af; display: block; margin-top: 2px; }
+  .dd-sep { height: 1px; background: #2f363d; margin: 4px 0; }
+
+  /* Avatars & Lists */
+  .avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: #2a3942; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--accent); font-size: 18px; }
+  .avatar-sm { width: 38px; height: 38px; font-size: 15px; }
+  .list-container { flex: 1; overflow-y: auto; background: var(--bg-panel); padding-bottom: 85px; }
+  .list-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #1e2329; cursor: pointer;
+  }
+  .list-item:active { background: var(--bg-header); }
+  .list-info { flex: 1; overflow: hidden; }
+  .list-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+  .list-name { font-weight: 600; font-size: 15.5px; }
+  .list-preview { font-size: 13px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag-pill { display: inline-block; font-size: 10.5px; background: #232931; color: #a5b4fc; padding: 2px 8px; border-radius: 10px; margin-right: 4px; margin-top: 4px; }
+
+  .fab {
+    position: fixed; bottom: 20px; right: 20px; width: 54px; height: 54px; border-radius: 50%;
+    background: var(--accent); color: #0b141a; border: none; font-size: 26px; font-weight: bold;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 15;
+  }
+
+  /* Chat Room */
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    background-color: var(--bg-main);
+  }
+  .msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
+  .msg-row.user { justify-content: flex-end; }
+  .msg-row.ai { justify-content: flex-start; }
+  .msg-chk { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; margin-bottom: 12px; }
+
+  .msg {
+    max-width: 85%; padding: 9px 12px; border-radius: 14px; font-size: var(--chat-font-size); line-height: 1.48;
+    position: relative; word-wrap: break-word; overflow-wrap: break-word;
+  }
+  .msg.user { background: var(--bubble-user); border-bottom-right-radius: 3px; }
+  .msg.ai { background: var(--bubble-ai); border-bottom-left-radius: 3px; }
+  .msg-sender { font-size: 11.5px; font-weight: 700; color: var(--accent); margin-bottom: 3px; }
+  .msg em { color: #93c5fd; font-style: italic; }
+  .msg-meta { display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-size: 10.5px; color: rgba(255,255,255,0.55); margin-top: 4px; }
+  .msg-actions { display: flex; gap: 10px; margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.07); }
+  .act-icon { background: none; border: none; color: #9ca3af; font-size: 14px; cursor: pointer; padding: 2px 4px; }
+  .act-icon:active { color: #fff; }
+
+  .chat-img-wrap { margin-top: 6px; border-radius: 8px; overflow: hidden; background: #0f171c; position: relative; }
+  .chat-img { width: 100%; max-height: 340px; object-fit: cover; display: block; cursor: pointer; transition: filter 0.2s; }
+  .chat-img.blurred { filter: blur(22px) brightness(0.75); }
+  .img-status { padding: 12px; text-align: center; font-size: 12.5px; color: var(--accent); background: #111b21; border-radius: 8px; margin-top: 6px; border: 1px dashed var(--accent); }
+
+  .bulk-bar {
+    display: none; background: #261818; border-top: 1px solid var(--danger); padding: 10px 14px;
+    align-items: center; justify-content: space-between;
+  }
+  .bulk-bar.active { display: flex; }
+
+  .chat-input-area {
+    background: var(--bg-header); padding: 8px 10px; display: flex; align-items: flex-end; gap: 6px; border-top: 1px solid var(--border);
+  }
+  .chat-input {
+    flex: 1; background: #22272c; border: none; color: var(--text-main); padding: 10px 14px;
+    border-radius: 20px; font-size: 15px; max-height: 110px; resize: none; outline: none;
+  }
+  .send-btn {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--accent); border: none;
+    color: #0b141a; font-size: 17px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+  .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Forms & Profile Settings */
+  .scroll-form { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 18px; padding-bottom: 75px; background: #111316; }
+  .card-box { background: #181b20; border: 1px solid #2b3038; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .form-group { display: flex; flex-direction: column; gap: 7px; }
+  .label-row { display: flex; justify-content: space-between; align-items: center; }
+  label { font-size: 15px; color: #f3f4f6; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  label .req { color: #ef4444; }
+  .info-circle { font-size: 12px; color: #9ca3af; border: 1px solid #4b5563; border-radius: 50%; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; font-weight: 400; }
+  .hint-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .hint { font-size: 12px; color: #9ca3af; line-height: 1.35; }
+  .counter-txt { font-size: 12px; color: #9ca3af; white-space: nowrap; flex-shrink: 0; }
+
+  .sparkle-sq-btn {
+    background: #22262c; border: 1px solid #323842; color: #e5e7eb; width: 34px; height: 34px;
+    border-radius: 8px; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .sparkle-sq-btn:active { background: #2f353e; }
+
+  .ta-wrap { position: relative; width: 100%; }
+  .ta-var-btn {
+    position: absolute; top: 8px; right: 8px; background: #242930; border: 1px solid #363d47;
+    color: #d1d5db; padding: 3px 7px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 5;
+  }
+
+  input[type="text"], input[type="password"], input[type="number"], input[type="color"], textarea, select {
+    background: #171a1e; border: 1px solid #2d333b; color: #f3f4f6;
+    padding: 12px 13px; border-radius: 10px; font-size: 14.5px; outline: none; width: 100%;
+  }
+  .ta-wrap textarea { padding-right: 46px; }
+  input:focus, textarea:focus { border-color: var(--accent-blue); }
+  input[type="color"] { height: 42px; padding: 4px; cursor: pointer; }
+  textarea { min-height: 105px; resize: vertical; line-height: 1.45; }
+  textarea.chat-input { min-height: 42px; max-height: 120px; resize: none; }
+
+  .btn-primary {
+    background: var(--accent); color: #0b141a; border: none; padding: 12px; border-radius: 10px;
+    font-weight: bold; font-size: 14.5px; cursor: pointer; text-align: center;
+  }
+  .btn-blue {
+    background: #2563eb; color: #fff; border: none; padding: 13px; border-radius: 10px;
+    font-weight: 600; font-size: 15px; cursor: pointer; text-align: center; width: 100%;
+  }
+  .btn-blue:active { background: #1d4ed8; }
+  .btn-white {
+    background: #f3f4f6; color: #111827; border: none; padding: 12px; border-radius: 10px;
+    font-weight: 600; font-size: 14.5px; cursor: pointer; text-align: center;
+  }
+  .btn-secondary {
+    background: #22262c; color: #f3f4f6; border: 1px solid #323842;
+    padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer; text-align: center;
+  }
+  .btn-secondary:active { background: #2d333b; }
+  .btn-draft {
+    background: #14171a; color: #f3f4f6; border: 1px solid #323842;
+    padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; text-align: center; width: 100%;
+  }
+  .btn-danger { background: var(--danger); color: white; border: none; padding: 11px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chk-row { display: flex; align-items: center; gap: 10px; padding: 8px; background: #1c2026; border-radius: 8px; font-size: 13.5px; }
+
+  /* Visibility Segmented Pills */
+  .vis-group { display: flex; gap: 8px; }
+  .vis-pill {
+    padding: 9px 16px; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer;
+    background: #22262c; color: #d1d5db; border: 1px solid #2e343d;
+  }
+  .vis-pill.active { background: #f3f4f6; color: #111827; border-color: #f3f4f6; }
+
+  /* Toggle Switch */
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0; background-color: #4b5563; transition: .2s; border-radius: 26px;
+  }
+  .slider:before {
+    position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+    background-color: #111827; transition: .2s; border-radius: 50%;
+  }
+  input:checked + .slider { background-color: #3b82f6; }
+  input:checked + .slider:before { transform: translateX(20px); background-color: #fff; }
+
+  /* Advanced Accordion Button */
+  .adv-btn {
+    display: inline-flex; align-items: center; gap: 8px; background: #22262c; border: 1px solid #323842;
+    color: #f3f4f6; padding: 10px 16px; border-radius: 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; width: fit-content;
+  }
+  .adv-panel { display: none; flex-direction: column; gap: 18px; }
+  .adv-panel.open { display: flex; }
+
+  /* Avatar Box */
+  .avatar-editor-box {
+    width: 155px; height: 155px; border-radius: 14px; background: #171a1e; border: 1px solid #2d333b;
+    overflow: hidden; display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 13px;
+  }
+  .avatar-editor-box img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Profile General Setting Row */
+  .prof-setting-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; cursor: pointer;
+  }
+  .prof-setting-left { display: flex; align-items: flex-start; gap: 14px; }
+  .prof-setting-icon { font-size: 20px; width: 24px; text-align: center; color: #d1d5db; margin-top: 2px; }
+  .prof-setting-title { font-size: 15px; font-weight: 600; color: #f3f4f6; }
+  .prof-setting-sub { font-size: 12.5px; color: #9ca3af; margin-top: 2px; }
+
+  /* Token Counter Display */
+  .token-heading { font-size: 18px; font-weight: 700; color: #f3f4f6; display: flex; align-items: center; gap: 6px; }
+
+  /* Generate Image View */
+  .gen-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; min-height: 115px; align-items: flex-start; }
+  .gen-thumb-card { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+  .gen-thumb { width: 96px; height: 96px; border-radius: 10px; object-fit: cover; border: 2px solid transparent; cursor: pointer; background: #181c20; }
+  .gen-thumb.selected { border-color: var(--accent-blue); }
+  .gen-thumb-tools { display: flex; gap: 8px; align-items: center; }
+  .gen-thumb-tools button { background: none; border: none; color: #d1d5db; font-size: 14px; cursor: pointer; padding: 2px; }
+
+  .model-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+  .model-card { width: 86px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+  .model-icon-box {
+    width: 78px; height: 78px; border-radius: 12px; border: 2px solid #2e353d; display: flex;
+    align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #fff; text-align: center; padding: 4px;
+  }
+  .model-card.selected .model-icon-box { border-color: var(--accent-blue); box-shadow: 0 0 0 1px var(--accent-blue); }
+  .model-card-name { font-size: 11.5px; color: #d1d5db; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+
+  .style-selector-row {
+    display: flex; justify-content: space-between; align-items: center; background: #171a1e;
+    border: 1px solid #2d333b; border-radius: 10px; padding: 10px 12px; cursor: pointer;
+  }
+  .seed-row { display: flex; gap: 8px; align-items: center; }
+  .lock-btn {
+    width: 44px; height: 42px; border-radius: 10px; background: #171a1e; border: 1px solid #2d333b;
+    color: #e5e7eb; font-size: 17px; cursor: pointer; flex-shrink: 0;
+  }
+  .lock-btn.locked { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+  .sticky-footer-2 {
+    background: #121518; border-top: 1px solid #262c33; padding: 10px 14px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+
+  /* System Logs Styling */
+  .log-entry {
+    background: #16191e; border-left: 3px solid #3b82f6; border-radius: 8px; padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px;
+    display: flex; flex-direction: column; gap: 4px; word-break: break-word;
+  }
+  .log-entry.error { border-left-color: #ef4444; background: #1f1416; }
+  .log-entry.warn { border-left-color: #f59e0b; background: #1f1b13; }
+  .log-head { display: flex; justify-content: space-between; color: #9ca3af; font-size: 11px; }
+  .log-body { color: #f3f4f6; line-height: 1.4; }
+
+  /* Modals */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 110;
+    flex-direction: column; justify-content: center; align-items: center; padding: 16px;
+  }
+  .modal.active { display: flex; }
+  .modal-card {
+    background: #181b20; border: 1px solid #2d333b; border-radius: 12px;
+    width: 100%; max-width: 440px; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 88dvh; overflow-y: auto;
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== LEFT NAVIGATION DRAWER ==================== -->
+<div id="drawer-backdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+<aside id="left-drawer" class="drawer">
+  <div class="drawer-brand">💬 WAZZAPP</div>
+
+  <div class="drawer-section">
+    <button class="drawer-item" onclick="navTo('view-home')"><span class="drawer-item-left">🏠 Home</span></button>
+    <button class="drawer-item" onclick="navTo('view-chats')"><span class="drawer-item-left">💬 Chats</span></button>
+    <button class="drawer-item" onclick="navTo('view-lorebooks')"><span class="drawer-item-left">📖 Lorebooks</span><span class="badge badge-new">New</span></button>
+    <button class="drawer-item" onclick="navTo('view-rulebooks')"><span class="drawer-item-left">📜 Rulebooks</span><span class="badge badge-beta">Beta</span></button>
+    <button class="drawer-item" onclick="openImageStudio('standalone')"><span class="drawer-item-left">✨ Generate / Regenerate Image</span></button>
+  </div>
+
+  <div class="drawer-section">
+    <button class="drawer-item" onclick="toggleSubmenu('sub-create')">
+      <span class="drawer-item-left">➕ Create</span><span>▾</span>
+    </button>
+    <div id="sub-create" class="drawer-sub">
+      <button class="drawer-item" onclick="openCharEditor()">Chatbot</button>
+      <button class="drawer-item" onclick="openLoreEditor()">Lorebook</button>
+      <button class="drawer-item" onclick="openRuleEditor()">Rulebook</button>
+      <button class="drawer-item" onclick="openPersonaEditor()">Persona</button>
+    </div>
+
+    <button class="drawer-item" onclick="toggleSubmenu('sub-creations')">
+          <span class="drawer-item-left">📁 My Creations</span><span>▾</span>
+    </button>
+    <div id="sub-creations" class="drawer-sub">
+      <button class="drawer-item" onclick="navTo('view-my-chatbots')">Chatbots</button>
+      <button class="drawer-item" onclick="navTo('view-lorebooks')">Lorebooks</button>
+      <button class="drawer-item" onclick="navTo('view-rulebooks')">Rulebooks</button>
+      <button class="drawer-item" onclick="navTo('view-groups')">Groups</button>
+      <button class="drawer-item" onclick="navTo('view-voices')">Voices</button>
+    </div>
+  </div>
+
+  <div class="drawer-section" style="border-bottom:none;">
+    <button class="drawer-item" onclick="navTo('view-favorites')"><span class="drawer-item-left">🤍 Favorites</span></button>
+    <button class="drawer-item" onclick="navTo('view-personas')"><span class="drawer-item-left">🎭 My Personas</span></button>
+    <button class="drawer-item" onclick="navTo('view-profile')"><span class="drawer-item-left">👤 Profile Settings</span></button>
+    <button class="drawer-item" onclick="navTo('view-settings')"><span class="drawer-item-left">⚙️ Generation &amp; API</span></button>
+    <button class="drawer-item" onclick="navTo('view-logs')">
+      <span class="drawer-item-left">🩺 System Logs</span>
+      <span id="drawer-log-badge" class="badge badge-gray">0</span>
+    </button>
+  </div>
+</aside>
+<!-- ==================== IN-CHAT THREE-DOT DROPDOWN MENU ==================== -->
+<div id="chat-dropdown" class="chat-dropdown">
+  <button class="dd-item" onclick="menuStartNewChat()">
+    <span class="dd-icon">💬+</span>
+    <div><span class="dd-title">Start New Chat</span><span class="dd-sub">Current Chat Will be Saved</span></div>
+  </button>
+  <button class="dd-item" onclick="menuViewSavedChats()">
+    <span class="dd-icon">📑</span>
+    <div><span class="dd-title">View Saved Chats</span></div>
+  </button>
+  <button class="dd-item" onclick="menuToggleRemoveMode()">
+    <span class="dd-icon">🗑️</span>
+    <div><span class="dd-title">Remove Messages</span></div>
+  </button>
+  <button class="dd-item" onclick="menuChangePersona()">
+    <span class="dd-icon">🎭</span>
+    <div><span class="dd-title">Change Persona</span><span class="dd-sub" id="dd-persona-sub">Switch or Clone Persona</span></div>
+  </button>
+  <button class="dd-item" onclick="menuCloneConversation()">
+    <span class="dd-icon">📋</span>
+    <div><span class="dd-title">Clone Conversation</span></div>
+  </button>
+  <button class="dd-item" onclick="menuChangeTitle()">
+    <span class="dd-icon">✏️</span>
+    <div><span class="dd-title">Change Title</span></div>
+  </button>
+  <button class="dd-item" onclick="menuRulebookToggle()">
+    <span class="dd-icon">📜</span>
+    <div><span class="dd-title" id="dd-rulebook-label">Attach / Remove Rulebook</span></div>
+  </button>
+  <div class="dd-sep"></div>
+  <button class="dd-item" onclick="menuEditCurrentChatbot()">
+    <span class="dd-icon">🖊️</span>
+    <div><span class="dd-title">Edit Chatbot</span></div>
+  </button>
+  <button class="dd-item" onclick="menuOpenImageStudio()">
+    <span class="dd-icon">✨</span>
+    <div><span class="dd-title">Regenerate Image</span><span class="dd-sub">Generate &amp; Img2Img Studio</span></div>
+  </button>
+  <button class="dd-item" onclick="menuSetVoice()">
+    <span class="dd-icon">🔊</span>
+    <div><span class="dd-title">Set Voice</span></div>
+  </button>
+  <button class="dd-item" onclick="menuChatAppearance()">
+    <span class="dd-icon">🪄</span>
+    <div><span class="dd-title">Chat appearance</span><span class="dd-sub">Theme, colors, text and bubbles</span></div>
+  </button>
+  <button class="dd-item" onclick="menuGenerationSettings()">
+    <span class="dd-icon">🎚️</span>
+    <div><span class="dd-title">Generation Settings</span></div>
+  </button>
+  <button class="dd-item" onclick="closeChatDropdown(); navTo('view-logs')">
+    <span class="dd-icon">🩺</span>
+    <div><span class="dd-title">System Logs</span><span class="dd-sub">Monitor error &amp; koneksi API</span></div>
+  </button>
+</div>
+<!-- ==================== VIEW 1: HOME ==================== -->
+<div id="view-home" class="view active">
+  <div class="header">
+    <div class="header-left">
+      <button class="icon-btn" onclick="toggleDrawer(true)">☰</button>
+      <div class="header-title">Wazzapp</div>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn" onclick="openImageStudio('standalone')" title="Generate Image">✨</button>
+      <button class="top-profile-btn" id="home-top-avatar" onclick="navTo('view-profile')" title="Profile Settings">O</button>
+    </div>
+  </div>
+  <div style="padding:10px 14px; background:var(--bg-panel); border-bottom:1px solid var(--border);">
+    <input type="text" id="home-search" placeholder="Cari chatbot, title, atau tag..." oninput="renderHomeList()">
+  </div>
+  <div id="home-char-list" class="list-container"></div>
+  <button class="fab" onclick="openCharEditor()">+</button>
+</div>
+
+<!-- ==================== VIEW 2: CHATS ==================== -->
+<div id="view-chats" class="view">
+  <div class="header">
+    <div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">Chats</div></div>
+    <button class="top-profile-btn" id="chats-top-avatar" onclick="navTo('view-profile')">O</button>
+  </div>
+  <div id="all-chats-list" class="list-container"></div>
+</div>
+
+<!-- ==================== VIEW 3: CHAT ROOM ==================== -->
+<div id="view-chat" class="view">
+  <div class="header">
+    <div class="header-left">
+      <button class="icon-btn" onclick="navTo('view-home')">←</button>
+      <img id="chat-avatar" class="avatar avatar-sm" src="" alt="">
+      <div style="overflow:hidden;">
+        <div id="chat-name" class="header-title">Chatbot</div>
+        <div id="chat-sub-handle" class="header-sub">@handle</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:2px;">
+      <button class="icon-btn" onclick="openChatMemoryModal()" title="Pinned Memory">✨</button>
+      <button class="icon-btn" onclick="toggleChatDropdown(event)" title="Menu">•••</button>
+    </div>
+  </div>
+
+  <div id="chat-messages" class="chat-messages" onclick="closeChatDropdown()"></div>
+
+  <div id="bulk-delete-bar" class="bulk-bar">
+    <span id="bulk-count" style="font-size:13px;">0 pesan dipilih</span>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-secondary" style="padding:6px 12px;" onclick="exitRemoveMode()">Batal</button>
+      <button class="btn-danger" style="padding:6px 12px;" onclick="confirmBulkDelete()">Hapus</button>
+    </div>
+  </div>
+
+  <div class="chat-input-area">
+    <button class="icon-btn" onclick="requestManualPap()" title="Minta PAP">➕</button>
+    <button class="icon-btn" onclick="triggerChatImgUpload()" title="Kirim Foto untuk Img2Img">🖼️</button>
+    <button class="icon-btn" onclick="suggestUserReply()" title="Saran Balasan AI">💡</button>
+    <input type="file" id="chat-img-upload" accept="image/*" style="display:none" onchange="handleChatImgUpload(event)">
+    <textarea id="msg-input" class="chat-input" rows="1" placeholder="Message..." oninput="autoResize(this)" onkeydown="handleChatInputKey(event)"></textarea>
+    <button class="send-btn" id="chat-send-btn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+<!-- ==================== VIEW 4: PROFILE SETTINGS ==================== -->
+<div id="view-profile" class="view">
+  <div class="header">
+    <div class="header-left">
+      <button class="icon-btn" onclick="navTo('view-home')">←</button>
+      <div class="header-title">Wazzapp</div>
+    </div>
+    <button class="top-profile-btn" id="prof-top-avatar" onclick="navTo('view-personas')" title="My Personas">O</button>
+  </div>
+
+  <div class="scroll-form">
+    <input type="hidden" id="prof-avatar-data">
+    <input type="file" id="prof-avatar-file" accept="image/*" style="display:none" onchange="handleProfileAvatarUpload(event)">
+
+    <div style="font-size:24px; font-weight:800; color:#fff;">Profile Settings</div>
+
+    <div class="form-group">
+      <label>Username <span class="req">*</span></label>
+      <input type="text" id="prof-username" maxlength="20" placeholder="odiaugust" oninput="updateProfileCounters()">
+      <div class="hint-row">
+        <span class="hint">Your unique public name visible to community.</span>
+        <span class="counter-txt" id="cnt-prof-user">0/20</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Name <span class="req">*</span></label>
+      <input type="text" id="prof-name" maxlength="20" placeholder="Odi" oninput="updateProfileCounters()">
+      <div class="hint-row">
+        <span class="hint">The name you'll use for chatting</span>
+        <span class="counter-txt" id="cnt-prof-name">0/20</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Current Plan</label>
+      <div class="card-box" style="flex-direction:row; justify-content:space-between; align-items:center; padding:14px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:42px; height:42px; border-radius:10px; background:#23272f; display:flex; align-items:center; justify-content:center; font-size:18px; color:#9ca3af;">✧</div>
+          <div>
+            <div style="font-size:15.5px; font-weight:700; color:#f3f4f6; display:flex; align-items:center; gap:8px;">
+              Free plan <span class="badge badge-gray">FREE</span>
+            </div>
+            <div class="hint">Unlimited local tokens &amp; free API</div>
+          </div>
+        </div>
+        <span style="color:#3b82f6; font-size:14px; font-weight:600; cursor:pointer;" onclick="navTo('view-settings')">API &gt;</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Avatar</label>
+      <div class="avatar-editor-box" id="prof-avatar-box">
+        <span id="prof-avatar-placeholder">No Avatar</span>
+        <img id="prof-avatar-prev" src="" style="display:none;">
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-secondary" style="display:inline-flex; align-items:center; gap:7px;" onclick="openProfileAvatarGenerator()">
+          <span>✨</span> Generate
+        </button>
+        <button type="button" class="btn-secondary" style="display:inline-flex; align-items:center; gap:7px;" onclick="document.getElementById('prof-avatar-file').click()">
+          <span>⬆️</span> Upload
+        </button>
+      </div>
+      <span class="hint">Choose an avatar for your persona.</span>
+    </div>
+
+    <div class="form-group">
+      <label>Highlights</label>
+      <textarea id="prof-highlights" maxlength="2000" style="min-height:150px;" placeholder="Jelaskan latar belakang, sifat, penampilan, atau kemampuan karaktermu..." oninput="updateProfileCounters()"></textarea>
+      <div class="hint-row">
+        <span class="hint">Adds background context to guide the AI.</span>
+        <span class="counter-txt" id="cnt-prof-high">0/2000</span>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <button type="button" class="btn-secondary" style="padding:11px 18px; font-weight:600;" onclick="saveUserProfile()">Save profile</button>
+      <button type="button" class="btn-blue" style="width:auto; padding:11px 18px;" onclick="cloneProfileToNewPersona()">📋 Clone as New Persona</button>
+    </div>
+
+    <div style="font-size:21px; font-weight:800; color:#fff; margin-top:6px;">General</div>
+
+    <div class="toggle-row">
+      <div class="prof-setting-left">
+        <span class="prof-setting-icon">🔥</span>
+        <div>
+          <div class="prof-setting-title">Display explicit content</div>
+          <div class="prof-setting-sub">Confirm that you are over 18 years of age</div>
+        </div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="prof-explicit-chk" checked onchange="saveGeneralProfilePrefs()">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div class="prof-setting-left">
+        <span class="prof-setting-icon">🙈</span>
+        <div>
+          <div class="prof-setting-title">Blur explicit images</div>
+          <div class="prof-setting-sub">Blurs mature and adult media</div>
+        </div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="prof-blur-chk" onchange="saveGeneralProfilePrefs()">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="prof-setting-row" onclick="navTo('view-settings')">
+      <div class="prof-setting-left">
+        <span class="prof-setting-icon">✨</span>
+        <div>
+          <div class="prof-setting-title">Default Model</div>
+          <div class="prof-setting-sub">Switch to a different AI model</div>
+        </div>
+      </div>
+      <span style="color:#9ca3af; font-size:13.5px;" id="prof-model-label">Gemma 4 26B &gt;</span>
+    </div>
+
+    <div class="prof-setting-row" onclick="cyclePreferredLanguage()">
+      <div class="prof-setting-left">
+        <span class="prof-setting-icon">🌐</span>
+        <div>
+          <div class="prof-setting-title">Preferred Chat Language</div>
+          <div class="prof-setting-sub">Change the language used in Chat</div>
+        </div>
+      </div>
+      <span style="color:#9ca3af; font-size:13.5px;" id="prof-lang-label">Indonesian &gt;</span>
+    </div>
+
+    <div class="prof-setting-row" onclick="menuChatAppearance()">
+      <div class="prof-setting-left">
+        <span class="prof-setting-icon">🪄</span>
+        <div>
+          <div class="prof-setting-title">Chat appearance</div>
+          <div class="prof-setting-sub">Theme, colors, text and bubbles</div>
+        </div>
+      </div>
+      <span style="color:#9ca3af; font-size:15px;">&gt;</span>
+    </div>
+
+    <button type="button" class="adv-btn" onclick="toggleProfileAdvanced()">
+      <span>Advanced</span>
+      <span id="prof-adv-chevron">▾</span>
+    </button>
+
+    <div id="prof-adv-section" class="adv-panel">
+      <div class="toggle-row">
+        <div>
+          <div class="prof-setting-title">Remove Account / Reset Data</div>
+          <div class="prof-setting-sub">Delete your local profile and all associated data</div>
+        </div>
+        <button type="button" class="btn-danger" onclick="resetAllLocalData()">Remove</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ==================== VIEW 5: CREATE / EDIT CHATBOT ==================== -->
+<div id="view-char-editor" class="view">
+  <div class="header">
+    <div class="header-left">
+      <button class="icon-btn" onclick="cancelCharEditor()">←</button>
+      <div class="header-title">Wazzapp</div>
+    </div>
+    <button class="icon-btn" id="char-fav-btn" onclick="toggleEditorFavorite()" title="Favorite">🤍</button>
+  </div>
+
+  <div class="scroll-form">
+    <input type="hidden" id="ed-char-id">
+    <input type="hidden" id="ed-char-fav" value="0">
+    <input type="hidden" id="ed-char-avatar">
+    <input type="hidden" id="ed-char-visibility" value="private">
+    <input type="file" id="ed-avatar-file" accept="image/*" style="display:none" onchange="handleEditorAvatarUpload(event)">
+    <input type="file" id="ed-card-import-file" accept=".json,.png,application/json,image/png" style="display:none" onchange="handleImportCharacterCard(event)">
+
+    <div>
+      <div id="char-editor-title" style="font-size:24px; font-weight:800; color:#fff; margin-bottom:4px;">Create Chatbot</div>
+      <div style="font-size:14px; color:#3b82f6; font-weight:500;">Creation Guide</div>
+    </div>
+
+    <div class="form-group">
+      <label>Avatar <span class="req">*</span> <span class="info-circle">i</span></label>
+      <div class="avatar-editor-box" id="ed-avatar-box" style="display:none;">
+        <img id="ed-char-avatar-prev" src="">
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-secondary" style="display:inline-flex; align-items:center; gap:7px;" onclick="openAvatarGenerator()">
+          <span>✨</span> Generate
+        </button>
+        <button type="button" class="btn-secondary" style="display:inline-flex; align-items:center; gap:7px;" onclick="document.getElementById('ed-avatar-file').click()">
+          <span>⬆️</span> Upload
+        </button>
+      </div>
+      <span class="hint">Choose an avatar for your chatbot.</span>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <label>Import Character Card <span class="info-circle">i</span></label>
+        <span class="hint">Upload a character card (.json or .png) to auto-fill fields</span>
+      </div>
+      <button type="button" class="btn-secondary" style="display:inline-flex; align-items:center; gap:7px; flex-shrink:0;" onclick="document.getElementById('ed-card-import-file').click()">
+        <span>⬇️</span> Import
+      </button>
+    </div>
+
+    <div class="form-group">
+      <label>Name <span class="req">*</span> <span class="info-circle">i</span></label>
+      <input type="text" id="ed-char-name" maxlength="20" placeholder="Elara Nightshade" oninput="updateEditorCounters()">
+      <div class="hint-row">
+        <span class="hint">The name can include first and last name</span>
+        <span class="counter-txt" id="cnt-name">0/20</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Title <span class="req">*</span> <span class="info-circle">i</span></label>
+      <input type="text" id="ed-char-title" maxlength="100" placeholder="A renowned archaeologist" oninput="updateEditorCounters()">
+      <div class="hint-row">
+        <span class="hint">Short sentence describing your chatbot</span>
+        <span class="counter-txt" id="cnt-title">0/100</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label>Greeting <span class="req">*</span> <span class="info-circle">i</span></label>
+        <button type="button" class="sparkle-sq-btn" onclick="aiAssistField('greeting')" title="Auto Generate Greeting">✨</button>
+      </div>
+      <div class="ta-wrap">
+        <button type="button" class="ta-var-btn" onclick="openVarPicker('ed-char-greeting')">{ }</button>
+        <textarea id="ed-char-greeting" maxlength="4000" style="min-height:140px;" placeholder="Ah, {{user}}!. I see you've found your way here..." oninput="updateEditorCounters()"></textarea>
+      </div>
+      <div class="hint-row">
+        <span class="hint">First message sent when starting a new chat.</span>
+        <span class="counter-txt" id="cnt-greeting">0/4000 characters | 0 tokens</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label>Chatbot's Personality <span class="req">*</span> <span class="info-circle">i</span></label>
+        <button type="button" class="sparkle-sq-btn" onclick="aiAssistField('personality')" title="Auto Generate Personality">✨</button>
+      </div>
+      <div class="ta-wrap">
+        <button type="button" class="ta-var-btn" onclick="openVarPicker('ed-char-personality')">{ }</button>
+        <textarea id="ed-char-personality" maxlength="5000" style="min-height:150px;" placeholder="Describe your chatbot's personality, traits, background, and speaking style..." oninput="updateEditorCounters()"></textarea>
+      </div>
+      <div class="hint-row">
+        <span class="hint">In a few sentences, describe your chatbot's personality.</span>
+        <span class="counter-txt" id="cnt-personality">0/5000 characters | 0 tokens</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Visibility</label>
+      <div class="vis-group">
+        <button type="button" class="vis-pill" data-vis="public" onclick="setCharVisibility('public')">Public</button>
+        <button type="button" class="vis-pill active" data-vis="private" onclick="setCharVisibility('private')">Private</button>
+        <button type="button" class="vis-pill" data-vis="unlisted" onclick="setCharVisibility('unlisted')">Unlisted</button>
+      </div>
+      <span class="hint" id="vis-hint">Only you can chat.</span>
+    </div>
+
+    <div class="toggle-row">
+      <div style="display:flex; flex-direction:column; gap:3px;">
+        <label>Personality Visibility</label>
+        <span class="hint">Let others see your chatbot's personality settings.</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="ed-char-pers-vis">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="form-group">
+      <label>Tags <span class="info-circle">i</span></label>
+      <input type="text" id="ed-char-tags" placeholder="Add Tags (pisahkan koma: NSFW, Romance, Female)" oninput="updateEditorCounters()">
+      <div class="hint-row">
+        <span class="hint">Choose tags to help people discover your bot</span>
+        <span class="counter-txt" id="cnt-tags">0/12</span>
+      </div>
+    </div>
+
+    <button type="button" class="adv-btn" onclick="toggleAdvancedEditor()">
+      <span>Advanced</span>
+      <span id="adv-chevron">▾</span>
+    </button>
+
+    <div id="adv-section" class="adv-panel">
+      <div class="form-group">
+        <label>Lorebook <span class="info-circle">i</span></label>
+        <div id="ed-attached-lores-badges" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <button type="button" class="btn-secondary" style="width:fit-content; display:inline-flex; align-items:center; gap:7px;" onclick="openEditorLoreModal()">
+          <span>+</span> Attach Lorebook
+        </button>
+        <span class="hint">Attach a lorebook for context</span>
+      </div>
+
+      <div class="form-group">
+        <label>Rulebook <span class="info-circle">i</span></label>
+        <div id="ed-attached-rule-badge" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+        <button type="button" class="btn-secondary" style="width:fit-content; display:inline-flex; align-items:center; gap:7px;" onclick="openEditorRuleModal()">
+          <span>+</span> Attach Rulebook
+        </button>
+        <span class="hint">Rulebooks add meters, like affection or trust, that change as users chat and shape how the character responds.</span>
+      </div>
+
+      <div class="form-group">
+        <label>Voice <span class="badge badge-gold">TTS</span></label>
+        <div class="row-2">
+          <div>
+            <span class="hint">Voice Pitch (0.5 - 1.8)</span>
+            <input type="number" step="0.1" min="0.5" max="1.8" id="ed-char-pitch" value="1.1">
+          </div>
+          <div>
+            <span class="hint">Speech Speed (0.6 - 1.5)</span>
+            <input type="number" step="0.1" min="0.6" max="1.5" id="ed-char-rate" value="1.0">
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:4px;">
+          <button type="button" class="btn-secondary" style="display:inline-flex; align-items:center; gap:7px;" onclick="testEditorCharVoice()">
+            <span>🔊</span> Test Voice
+          </button>
+          <button type="button" class="btn-secondary" style="display:inline-flex; align-items:center; gap:7px;" onclick="navTo('view-voices')">
+            <span>⚙️</span> Global TTS
+          </button>
+        </div>
+        <span class="hint">Atur nada dan kecepatan suara khusus untuk karakter ini.</span>
+      </div>
+
+      <div class="form-group">
+        <div class="label-row">
+          <label>Scenario <span class="info-circle">i</span></label>
+          <button type="button" class="sparkle-sq-btn" onclick="aiAssistField('scenario')" title="Auto Generate Scenario">✨</button>
+        </div>
+        <div class="ta-wrap">
+          <button type="button" class="ta-var-btn" onclick="openVarPicker('ed-char-scenario')">{ }</button>
+          <textarea id="ed-char-scenario" maxlength="4000" style="min-height:130px;" placeholder="Describe the current situation and context of the conversation..." oninput="updateEditorCounters()"></textarea>
+        </div>
+        <div class="hint-row">
+          <span class="hint">Describe the current situation and context of the conversation.</span>
+          <span class="counter-txt" id="cnt-scenario">0/4000 characters | 0 tokens</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div class="label-row">
+          <label>Example Dialogue <span class="info-circle">i</span></label>
+          <button type="button" class="sparkle-sq-btn" onclick="aiAssistField('example')" title="Auto Generate Dialogue">✨</button>
+        </div>
+        <div class="ta-wrap">
+          <button type="button" class="ta-var-btn" onclick="openVarPicker('ed-char-example')">{ }</button>
+          <textarea id="ed-char-example" maxlength="4000" style="min-height:120px;" placeholder="{{User}}: Hey, what are you doing?&#10;{{Char}}: *smiles* Just waiting for you!" oninput="updateEditorCounters()"></textarea>
+        </div>
+        <div class="hint-row">
+          <span class="hint">Example conversations to define your Chatbot. This will impact how it talks.</span>
+          <span class="counter-txt" id="cnt-example">0/4000 characters | 0 tokens</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Visual Appearance for PAP &amp; Avatar (English) <span class="info-circle">i</span></label>
+        <textarea id="ed-char-appearance" style="min-height:80px;" placeholder="korean woman, long black hair, soft lighting, photorealistic selfie"></textarea>
+        <span class="hint">Ciri fisik tetap karakter saat mengirim foto/PAP di ruang obrolan.</span>
+      </div>
+
+      <div class="form-group">
+        <label>Creator Handle (@username)</label>
+        <input type="text" id="ed-char-handle" placeholder="@odiaugust">
+      </div>
+
+      <div class="toggle-row">
+        <div style="display:flex; flex-direction:column; gap:3px;">
+          <label>Allow in Groups</label>
+          <span class="hint">Other users can add this chatbot to new groups. This will not affect groups the chatbot is already part of.</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="ed-char-allow-groups" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <div class="token-heading">Tokens:<span id="total-tokens-bottom">0</span>/2400 <span class="info-circle">i</span></div>
+      <span class="hint">Providing more details uses more tokens.</span>
+    </div>
+
+    <label style="display:flex; align-items:center; gap:10px; font-weight:400; font-size:13.5px; color:#d1d5db; cursor:pointer;">
+      <input type="checkbox" id="ed-agree-chk" checked style="width:18px; height:18px; accent-color:#3b82f6;">
+      <span>I have read and agree with the <span style="color:#3b82f6;">Community Guidelines</span></span>
+    </label>
+
+    <div style="display:flex; flex-direction:column; gap:10px; margin-top:4px;">
+      <button type="button" class="btn-draft" onclick="saveChatbot(true)">Save Draft</button>
+      <button type="button" class="btn-blue" onclick="saveChatbot(false)">Done</button>
+      <button type="button" id="ed-char-delete" class="btn-danger" style="display:none;" onclick="deleteChatbot()">Delete Chatbot</button>
+    </div>
+  </div>
+</div>
+<!-- ==================== VIEW 6: GENERATE IMAGE STUDIO ==================== -->
+<div id="view-image-studio" class="view">
+  <div class="header">
+    <div class="header-left"><div class="header-title">Generate Image</div></div>
+    <button class="icon-btn" onclick="closeImageStudio()">✕</button>
+  </div>
+
+  <div class="scroll-form" style="gap:14px;">
+    <div id="gen-history-strip" class="gen-strip"></div>
+
+    <div id="gen-i2i-banner" style="display:none; background:#1c2530; border:1px solid var(--accent-blue); border-radius:10px; padding:8px 12px; align-items:center; justify-content:space-between;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <img id="gen-i2i-thumb" src="" style="width:36px; height:36px; border-radius:6px; object-fit:cover;">
+        <span style="font-size:12px; color:#bfdbfe;">Mode Edit / Image-to-Image Aktif</span>
+      </div>
+      <button class="icon-btn" style="font-size:14px;" onclick="clearImg2ImgRef()">✕</button>
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label>Prompt</label>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="sparkle-sq-btn" style="width:auto; padding:0 10px; font-size:12.5px;" onclick="document.getElementById('studio-ref-upload').click()">🖼️ Ref</button>
+          <button type="button" class="sparkle-sq-btn" onclick="autoFillImagePrompt()">✨</button>
+        </div>
+      </div>
+      <input type="file" id="studio-ref-upload" accept="image/*" style="display:none" onchange="handleStudioRefUpload(event)">
+      <textarea id="gen-prompt" style="min-height:115px;" placeholder="An artistic portrait of a tall aristocratic Japanese woman with pale porcelain skin and long flowing silver hair..."></textarea>
+      <span class="hint">Describe your image as flowing prose — subject first, then setting, details, and lighting.</span>
+    </div>
+
+    <div class="form-group">
+      <label>Choose Model</label>
+      <div class="model-strip" id="gen-model-strip">
+        <div class="model-card selected" data-model="auto" onclick="selectGenModel(this)">
+          <div class="model-icon-box" style="background:linear-gradient(135deg,#0f172a,#1e293b);">AUTO<br><span style="font-size:10px;color:#38bdf8;">FAST</span></div>
+          <span class="model-card-name">Auto Fast</span>
+        </div>
+        <div class="model-card" data-model="flux" onclick="selectGenModel(this)">
+          <div class="model-icon-box" style="background:#09090b;">[ 2 ]<br><span style="font-size:9px;font-weight:400;">FLUX</span></div>
+          <span class="model-card-name">Flux Schnell</span>
+        </div>
+        <div class="model-card" data-model="realistic" onclick="selectGenModel(this)">
+          <div class="model-icon-box" style="background:linear-gradient(135deg,#4f46e5,#9333ea);">REAL<br><span style="font-size:10px;">HD</span></div>
+          <span class="model-card-name">Realistic Pro</span>
+        </div>
+        <div class="model-card" data-model="anime" onclick="selectGenModel(this)">
+          <div class="model-icon-box" style="background:linear-gradient(135deg,#ec4899,#f59e0b);">ANIME<br><span style="font-size:10px;">V2</span></div>
+          <span class="model-card-name">Anime V2</span>
+        </div>
+        <div class="model-card" data-model="pony" onclick="selectGenModel(this)">
+          <div class="model-icon-box" style="background:linear-gradient(135deg,#be123c,#881337);">NSFW<br><span style="font-size:10px;">XL</span></div>
+          <span class="model-card-name">Pony XL</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Add Image Style</label>
+      <span class="hint">Add styling instructions to final image prompt</span>
+      <div class="style-selector-row" onclick="cycleImageStyle()">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:20px;">🎨</span>
+          <span id="gen-style-label" style="font-weight:600; font-size:14px;">Realistic</span>
+        </div>
+        <span style="color:var(--text-sub); font-size:16px;">›</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Seed</label>
+      <div class="seed-row">
+        <input type="number" id="gen-seed" value="1212499711">
+        <button type="button" id="gen-seed-lock" class="lock-btn" onclick="toggleSeedLock()" title="Lock Seed">🔓</button>
+      </div>
+      <span class="hint">Lock to force a similar generation with modified prompt</span>
+    </div>
+
+    <div class="form-group" id="gen-strength-group" style="display:none;">
+      <label>Denoising Strength (0.3 = Mirip Foto Asli, 0.75 = Banyak Berubah)</label>
+      <input type="number" step="0.05" min="0.1" max="0.95" id="gen-strength" value="0.55">
+    </div>
+
+    <div id="gen-progress-box" style="display:none; padding:12px; border-radius:10px; background:#181c20; border:1px dashed var(--accent-blue); color:#93c5fd; text-align:center; font-size:13px;"></div>
+  </div>
+
+  <div class="sticky-footer-2">
+    <button type="button" class="btn-white" onclick="executeStudioGenerate()">✨ Generate Image</button>
+    <button type="button" class="btn-blue" id="gen-save-btn" onclick="saveSelectedStudioImage()">Save Image</button>
+  </div>
+</div>
+
+<!-- ==================== VIEW 7: LOREBOOKS & RULEBOOKS ==================== -->
+<div id="view-lorebooks" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">Lorebooks</div></div></div>
+  <div id="lorebook-list" class="list-container"></div>
+  <button class="fab" onclick="openLoreEditor()">+</button>
+</div>
+
+<div id="view-lore-editor" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="navTo('view-lorebooks')">←</button><div class="header-title" id="lore-ed-title">Create Lorebook</div></div></div>
+  <div class="scroll-form">
+    <input type="hidden" id="ed-lore-id">
+    <div class="form-group"><label>Lorebook Name *</label><input type="text" id="ed-lore-name" placeholder="Contoh: Dunia Akademi & Penthouse"></div>
+    <div class="form-group"><label>Description</label><input type="text" id="ed-lore-desc" placeholder="Catatan singkat tentang isi lorebook ini"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label>Lorebook Entries</label>
+      <button class="btn-secondary" style="padding:6px 12px;" onclick="addLoreEntryRow()">+ Tambah Entri</button>
+    </div>
+    <div id="lore-entries-container" style="display:flex; flex-direction:column; gap:10px;"></div>
+    <button class="btn-primary" onclick="saveLorebook()">Save Lorebook</button>
+    <button id="ed-lore-delete" class="btn-danger" style="display:none;" onclick="deleteLorebook()">Delete Lorebook</button>
+  </div>
+</div>
+
+<div id="view-rulebooks" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">Rulebooks <span class="badge badge-beta">Beta</span></div></div></div>
+  <div id="rulebook-list" class="list-container"></div>
+  <button class="fab" onclick="openRuleEditor()">+</button>
+</div>
+
+<div id="view-rule-editor" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="navTo('view-rulebooks')">←</button><div class="header-title" id="rule-ed-title">Create Rulebook</div></div></div>
+  <div class="scroll-form">
+    <input type="hidden" id="ed-rule-id">
+    <div class="form-group"><label>Rulebook Name *</label><input type="text" id="ed-rule-name" placeholder="Contoh: Rulebook Realistis & Narasi Panjang"></div>
+    <div class="form-group"><label>Description</label><input type="text" id="ed-rule-desc" placeholder="Penjelasan fungsi rulebook ini"></div>
+    <div class="form-group">
+      <label>Rules &amp; System Directives *</label>
+      <textarea id="ed-rule-content" style="min-height:180px;" placeholder="- Tulis narasi dan dialog yang panjang, hidup, dan ekspresif."></textarea>
+    </div>
+    <button class="btn-primary" onclick="saveRulebook()">Save Rulebook</button>
+    <button id="ed-rule-delete" class="btn-danger" style="display:none;" onclick="deleteRulebook()">Delete Rulebook</button>
+  </div>
+</div>
+<!-- ==================== VIEW 8: MY CREATIONS, GROUPS, PERSONAS, VOICES ==================== -->
+<div id="view-my-chatbots" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">My Chatbots</div></div></div>
+  <div id="my-chatbots-list" class="list-container"></div>
+  <button class="fab" onclick="openCharEditor()">+</button>
+</div>
+
+<div id="view-favorites" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">Favorites</div></div></div>
+  <div id="favorites-list" class="list-container"></div>
+</div>
+
+<div id="view-groups" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">Groups</div></div></div>
+  <div id="groups-list" class="list-container"></div>
+  <button class="fab" onclick="openGroupCreator()">+</button>
+</div>
+
+<div id="view-personas" class="view">
+  <div class="header">
+    <div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">My Personas</div></div>
+    <button class="btn-secondary" style="padding:6px 10px; font-size:12.5px;" onclick="cloneProfileToNewPersona()">📋 Clone Profile</button>
+  </div>
+  <div id="personas-list" class="list-container"></div>
+  <button class="fab" onclick="openPersonaEditor()">+</button>
+</div>
+
+<div id="view-persona-editor" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="navTo('view-personas')">←</button><div class="header-title">Persona Editor</div></div></div>
+  <div class="scroll-form">
+    <input type="hidden" id="ed-persona-id">
+    <input type="hidden" id="ed-persona-avatar">
+    <input type="file" id="ed-persona-avatar-file" accept="image/*" style="display:none" onchange="handlePersonaAvatarUpload(event)">
+
+    <div class="form-group">
+      <label>Avatar Persona</label>
+      <div class="avatar-editor-box" id="ed-persona-avatar-box" style="display:none;">
+        <img id="ed-persona-avatar-prev" src="">
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="btn-secondary" onclick="document.getElementById('ed-persona-avatar-file').click()">⬆️ Upload Avatar</button>
+      </div>
+    </div>
+
+    <div class="form-group"><label>Persona Name *</label><input type="text" id="ed-persona-name" placeholder="Contoh: Odi (Guru Tamu Seoyeong)"></div>
+    <div class="form-group"><label>Highlights / Background</label><textarea id="ed-persona-desc" style="min-height:140px;" placeholder="Jelaskan penampilan, sifat, atau peranmu untuk cerita ini..."></textarea></div>
+    <button class="btn-primary" onclick="savePersona()">Save Persona</button>
+    <button id="ed-persona-delete" class="btn-danger" style="display:none;" onclick="deletePersona()">Delete Persona</button>
+  </div>
+</div>
+
+<div id="view-voices" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">Voices (TTS)</div></div></div>
+  <div class="scroll-form">
+    <div class="card-box">
+      <label>Pengaturan Suara Default (Offline TTS)</label>
+      <div class="form-group"><label>Pilih Suara Sistem HP</label><select id="voice-select"></select></div>
+      <div class="row-2">
+        <div class="form-group"><label>Default Pitch (0.5 - 1.8)</label><input type="number" step="0.1" id="voice-pitch" value="1.1"></div>
+        <div class="form-group"><label>Default Speed (0.6 - 1.5)</label><input type="number" step="0.1" id="voice-rate" value="1.0"></div>
+      </div>
+      <button class="btn-secondary" onclick="testTtsVoice()">🔊 Tes Suara</button>
+      <button class="btn-primary" onclick="saveVoiceSettings()">Simpan Pengaturan Suara</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== VIEW 9: GENERATION & API SETTINGS ==================== -->
+<div id="view-settings" class="view">
+  <div class="header"><div class="header-left"><button class="icon-btn" onclick="toggleDrawer(true)">☰</button><div class="header-title">Generation &amp; API Settings</div></div></div>
+  <div class="scroll-form">
+    <div class="form-group"><label>1. OpenRouter API Key</label><input type="password" id="cfg-or-key" placeholder="sk-or-v1-..."><small class="hint">Kunci API disimpan di perangkat ini. Jangan bagikan kunci ke orang lain. Tanpa backend sendiri, mode AI tetap memerlukan API key milik pengguna.</small></div>
+    <div class="form-group"><label>Pemilihan model AI</label>
+      <select id="cfg-or-mode">
+        <option value="auto">Otomatis — pilih model gratis yang tersedia</option>
+        <option value="manual">Manual — gunakan model pilihan</option>
+      </select>
+      <small class="hint">Mode otomatis memakai router gratis OpenRouter. Ketersediaan model gratis mengikuti penyedia dan dapat berubah.</small>
+    </div>
+    <div class="form-group" id="cfg-manual-model-group">
+      <label>Preset model (opsional)</label>
+      <select id="cfg-or-preset" onchange="if(this.value) document.getElementById('cfg-or-model').value=this.value">
+        <option value="">-- Pilih preset --</option>
+        <option value="google/gemma-4-26b-a4b-it:free">Gemma 4 26B A4B (jika tersedia)</option>
+        <option value="openrouter/free">OpenRouter Auto Free</option>
+        <option value="deepseek/deepseek-chat-v3-0324:free">DeepSeek V3 (jika tersedia)</option>
+      </select>
+      <label>Model ID manual</label><input type="text" id="cfg-or-model" value="google/gemma-4-26b-a4b-it:free" autocomplete="off">
+    </div>
+    <div class="row-2">
+      <div class="form-group"><label>Temperature (0.1 - 1.5)</label><input type="number" step="0.1" id="cfg-temp" value="0.9"></div>
+      <div class="form-group"><label>Max Tokens</label><input type="number" step="50" id="cfg-max-tokens" value="600"></div>
+    </div>
+    <div class="form-group"><label>Base System Prompt (Uncensored &amp; Auto-PAP)</label><textarea id="cfg-sysprompt" style="min-height:120px;"></textarea></div>
+
+    <hr style="border-color:var(--border);">
+    <div class="form-group"><label>2. AI Horde API Key (Avatar, PAP &amp; Image Studio NSFW)</label><input type="text" id="cfg-horde-key" value="0000000000"></div>
+    <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+
+    <hr style="border-color:var(--border);">
+    <div class="form-group">
+      <label>3. Diagnostik, Perawatan &amp; Backup (.json)</label>
+      <button type="button" class="btn-secondary" onclick="navTo('view-logs')">🩺 Buka System Logs &amp; Error Monitor</button>
+      <button type="button" class="btn-secondary" onclick="pruneOldChatImages()">🧹 Bersihkan Cache Foto Lama (Ringankan RAM)</button>
+      <div class="row-2" style="margin-top:4px;">
+        <button class="btn-secondary" onclick="exportAllData()">📤 Export Backup</button>
+        <button class="btn-secondary" onclick="document.getElementById('import-json').click()">📥 Import Backup</button>
+      </div>
+      <input type="file" id="import-json" accept=".json,application/json" style="display:none" onchange="importAllData(event)">
+    </div>
+  </div>
+</div>
+
+<!-- ==================== VIEW 10: SYSTEM LOGS (ERROR & DIAGNOSTIC MONITOR) ==================== -->
+<div id="view-logs" class="view">
+  <div class="header">
+    <div class="header-left">
+      <button class="icon-btn" onclick="toggleDrawer(true)">☰</button>
+      <div class="header-title">System Logs</div>
+    </div>
+    <div class="header-right">
+      <button class="btn-secondary" style="padding:6px 10px; font-size:12px;" onclick="copyAllLogs()">📋 Copy</button>
+      <button class="btn-danger" style="padding:6px 10px; font-size:12px;" onclick="clearSystemLogs()">Clear</button>
+    </div>
+  </div>
+  <div style="padding:10px 14px; background:var(--bg-panel); border-bottom:1px solid var(--border); display:flex; gap:8px; align-items:center;">
+    <select id="log-filter" onchange="renderSystemLogs()" style="padding:8px 10px; font-size:13px;">
+      <option value="all">Semua Log (Info, Warn, Error)</option>
+      <option value="error">Hanya Error (Kerusakan)</option>
+      <option value="warn">Warning &amp; Fallback</option>
+    </select>
+    <button class="btn-secondary" style="padding:8px 12px; font-size:13px; flex-shrink:0;" onclick="runSelfDiagnostic()">🩺 Tes Sistem</button>
+  </div>
+  <div id="system-logs-list" class="scroll-form" style="gap:10px; padding-top:12px;"></div>
+</div>
+
+<!-- ==================== MODALS ==================== -->
+<div id="modal-var-picker" class="modal" onclick="if(event.target===this) closeModal('modal-var-picker')">
+  <div class="modal-card" style="max-width:320px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong>Sisipkan Variabel</strong><button class="icon-btn" onclick="closeModal('modal-var-picker')">✕</button></div>
+    <button type="button" class="btn-secondary" onclick="applyPickedVar('{{user}}')"><b>{{user}}</b> — Nama User / Persona</button>
+    <button type="button" class="btn-secondary" onclick="applyPickedVar('{{char}}')"><b>{{char}}</b> — Nama Karakter</button>
+  </div>
+</div>
+
+<div id="modal-ed-lorebooks" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:#fff;">📖 Attach Lorebooks</strong><button class="icon-btn" onclick="closeModal('modal-ed-lorebooks')">✕</button></div>
+    <div id="modal-ed-lore-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <button class="btn-blue" onclick="closeModal('modal-ed-lorebooks')">Done</button>
+  </div>
+</div>
+
+<div id="modal-ed-rulebook" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:#fff;">📜 Attach Rulebook</strong><button class="icon-btn" onclick="closeModal('modal-ed-rulebook')">✕</button></div>
+    <div id="modal-ed-rule-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<div id="modal-saved-chats" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:var(--accent);">📑 Saved Chats</strong><button class="icon-btn" onclick="closeModal('modal-saved-chats')">✕</button></div>
+    <div id="saved-chats-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<div id="modal-select-persona" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="color:var(--accent);">🎭 Change or Clone Persona</strong>
+      <button class="icon-btn" onclick="closeModal('modal-select-persona')">✕</button>
+    </div>
+    <div id="select-persona-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    <button class="btn-blue" onclick="closeModal('modal-select-persona'); openPersonaEditor()">+ Create New Persona</button>
+  </div>
+</div>
+
+<div id="modal-select-rulebook" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:var(--accent);">📜 Rulebook Settings</strong><button class="icon-btn" onclick="closeModal('modal-select-rulebook')">✕</button></div>
+    <div id="select-rulebook-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<div id="modal-appearance" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:var(--accent);">🪄 Chat Appearance</strong><button class="icon-btn" onclick="closeModal('modal-appearance')">✕</button></div>
+    <div class="row-2">
+      <div class="form-group"><label>Bubble User</label><input type="color" id="app-user-color" value="#005c4b"></div>
+      <div class="form-group"><label>Bubble AI</label><input type="color" id="app-ai-color" value="#202c33"></div>
+    </div>
+    <div class="row-2">
+      <div class="form-group"><label>Latar Chat</label><input type="color" id="app-bg-color" value="#0b141a"></div>
+      <div class="form-group"><label>Ukuran Teks (px)</label><input type="number" min="12" max="20" id="app-font-size" value="14.5"></div>
+    </div>
+    <button class="btn-primary" onclick="saveChatAppearance()">Terapkan Tampilan</button>
+  </div>
+</div>
+
+<div id="modal-memory" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:var(--accent);">✨ Pinned Chat Memory</strong><button class="icon-btn" onclick="closeModal('modal-memory')">✕</button></div>
+    <textarea id="chat-memory-input" style="min-height:110px;" placeholder="Catatan penting agar AI selalu ingat kondisi cerita..."></textarea>
+    <button class="btn-primary" onclick="saveChatMemory()">Simpan Memori</button>
+  </div>
+</div>
+
+<div id="modal-edit-msg" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:var(--accent);">✏️ Edit Message</strong><button class="icon-btn" onclick="closeModal('modal-edit-msg')">✕</button></div>
+    <textarea id="edit-msg-textarea" style="min-height:120px;"></textarea>
+    <button class="btn-primary" onclick="saveEditedMessage()">Simpan</button>
+  </div>
+</div>
+
+<div id="modal-group-create" class="modal">
+  <div class="modal-card">
+    <div style="display:flex; justify-content:space-between; align-items:center;"><strong style="color:var(--accent);">👥 Create Group Chat</strong><button class="icon-btn" onclick="closeModal('modal-group-create')">✕</button></div>
+    <div class="form-group"><label>Nama Grup</label><input type="text" id="grp-name" placeholder="Contoh: Penthouse Lantai 40"></div>
+    <div class="form-group"><label>Pilih Anggota Chatbot (Minimal 2)</label><div id="grp-members-list" style="display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto;"></div></div>
+    <button class="btn-primary" onclick="saveGroupChat()">Mulai Group Chat</button>
+  </div>
+</div>
+
+<div id="modal-fullimg" class="modal" onclick="closeModal('modal-fullimg')">
+  <img id="fullimg-src" src="" style="max-width:100%; max-height:85dvh; border-radius:8px;">
+</div>
+<script>
+// ==================== SYSTEM LOGS & CRASH MONITOR ====================
+const SYS_LOGS_KEY = "wazzapp_sys_logs";
+const MAX_LOGS = 120;
+
+function getSystemLogs() {
+  try { return JSON.parse(localStorage.getItem(SYS_LOGS_KEY) || "[]"); }
+  catch (e) { return []; }
+}
+
+function addSystemLog(level, source, message) {
+  try {
+    const logs = getSystemLogs();
+    const now = new Date();
+    const ts = `${now.toLocaleDateString("id-ID")} ${now.toTimeString().slice(0, 8)}`;
+    logs.unshift({ id: Date.now() + "_" + Math.random().toString(36).slice(2, 5), ts, level, source, message: String(message) });
+    if (logs.length > MAX_LOGS) logs.length = MAX_LOGS;
+    localStorage.setItem(SYS_LOGS_KEY, JSON.stringify(logs));
+    updateLogBadge();
+    if (document.getElementById("view-logs")?.classList.contains("active")) renderSystemLogs();
+  } catch (e) {}
+}
+
+function updateLogBadge() {
+  const badge = document.getElementById("drawer-log-badge");
+  if (!badge) return;
+  const logs = getSystemLogs();
+  const errCount = logs.filter(l => l.level === "error").length;
+  if (errCount > 0) {
+    badge.className = "badge badge-err";
+    badge.innerText = `${errCount} Err`;
+  } else {
+    badge.className = "badge badge-gray";
+    badge.innerText = String(logs.length);
+  }
+}
+
+function renderSystemLogs() {
+  const box = document.getElementById("system-logs-list");
+  if (!box) return;
+  const filter = document.getElementById("log-filter")?.value || "all";
+  let logs = getSystemLogs();
+  if (filter === "error") logs = logs.filter(l => l.level === "error");
+  if (filter === "warn") logs = logs.filter(l => l.level === "warn" || l.level === "error");
+
+  if (logs.length === 0) {
+    box.innerHTML = `<div style="padding:30px; text-align:center; color:var(--text-sub);">Tidak ada catatan log untuk filter ini. Sistem berjalan normal.</div>`;
+    return;
+  }
+
+  box.innerHTML = logs.map(l => `
+    <div class="log-entry ${l.level}">
+      <div class="log-head">
+        <span><b>[${l.level.toUpperCase()}]</b> ${escapeHtml(l.source)}</span>
+        <span>${escapeHtml(l.ts)}</span>
+      </div>
+      <div class="log-body">${escapeHtml(l.message)}</div>
+    </div>
+  `).join("");
+}
+
+function clearSystemLogs() {
+  localStorage.removeItem(SYS_LOGS_KEY);
+  updateLogBadge();
+  renderSystemLogs();
+}
+
+function copyAllLogs() {
+  const logs = getSystemLogs();
+  if (!logs.length) return alert("Log masih kosong.");
+  const txt = logs.map(l => `[${l.ts}] [${l.level.toUpperCase()}] (${l.source}): ${l.message}`).join("\n");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => alert("Semua log disalin ke clipboard!")).catch(() => prompt("Salin log secara manual:", txt));
+  } else {
+    prompt("Salin log secara manual:", txt);
+  }
+}
+
+async function runSelfDiagnostic() {
+  addSystemLog("info", "Diagnostic", "Memulai pemeriksaan sistem menyeluruh...");
+  const s = getSettings();
+  const chars = await dbGetAll("characters");
+  const sessions = await dbGetAll("sessions");
+  const lores = await dbGetAll("lorebooks");
+  const rules = await dbGetAll("rulebooks");
+  const gens = await dbGetAll("genHistory");
+
+  let totalImgs = gens.length;
+  sessions.forEach(sess => {
+    (sess.messages || []).forEach(m => { if (m.imageUrl) totalImgs++; });
+  });
+
+  addSystemLog("info", "Database", `OK: ${chars.length} Karakter, ${sessions.length} Sesi, ${lores.length} Lorebook, ${rules.length} Rulebook, ${totalImgs} Foto tersimpan.`);
+  if (!s.orKey) addSystemLog("warn", "OpenRouter", "API Key OpenRouter belum diisi.");
+  else addSystemLog("info", "OpenRouter", `API Key aktif (${s.orKey.slice(0, 8)}...), Model: ${s.orModel}`);
+
+  if (!window.speechSynthesis) addSystemLog("warn", "TTS Voice", "WebView perangkat tidak mendukung speechSynthesis.");
+  renderSystemLogs();
+}
+
+window.onerror = function (msg, url, lineNo, columnNo) {
+  addSystemLog("error", "JS Runtime", `${msg} (Baris ${lineNo}:${columnNo})`);
+  return false;
+};
+
+function describeError(err) {
+  if (err == null) return "Unknown error (tidak ada detail)";
+  if (err instanceof Error) return `${err.name}: ${err.message}${err.stack ? "\n" + err.stack : ""}`;
+  if (typeof err === "string") return err;
+  if (typeof ProgressEvent !== "undefined" && err instanceof ProgressEvent) {
+    return `${err.type || "Event"}${err.target?.error?.name ? ": " + err.target.error.name : ""}${err.target?.error?.message ? " - " + err.target.error.message : ""}`;
+  }
+  try {
+    const json = JSON.stringify(err);
+    return json && json !== "{}" ? json : Object.prototype.toString.call(err);
+  } catch (_) { return String(err); }
+}
+
+window.addEventListener("unhandledrejection", function (event) {
+  addSystemLog("error", "Async Promise", describeError(event.reason));
+});
+
+function safeSetStorage(key, val) {
+  try {
+    localStorage.setItem(key, val);
+    return true;
+  } catch (e) {
+    addSystemLog("error", "LocalStorage", `Gagal menyimpan '${key}': ${e.message}`);
+    return false;
+  }
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 45000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    clearTimeout(timer);
+    return res;
+  } catch (err) {
+    clearTimeout(timer);
+    if (err.name === "AbortError") throw new Error(`Koneksi timeout setelah ${Math.round(timeoutMs / 1000)} detik.`);
+    throw err;
+  }
+}
+
+// AI Horde membatasi submit; antrekan lokal mencegah klik beruntun dari satu perangkat.
+let hordeSubmitChain = Promise.resolve();
+let hordeNextSubmitAt = 0;
+function submitHordeAsync(payload, apiKey) {
+  const run = async () => {
+    const waitMs = Math.max(0, hordeNextSubmitAt - Date.now());
+    if (waitMs) await new Promise(resolve => setTimeout(resolve, waitMs));
+    const res = await fetchWithTimeout("https://aihorde.net/api/v2/generate/async", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": apiKey || "0000000000" },
+      body: JSON.stringify(payload)
+    }, 25000);
+    let data = {};
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) {
+      if (res.status === 429) {
+        const retryHeader = Number(res.headers.get("Retry-After") || 0);
+        const retryMs = Math.max(2000, retryHeader > 0 ? retryHeader * 1000 : 2000);
+        hordeNextSubmitAt = Date.now() + retryMs;
+        throw new Error(`AI Horde membatasi pengiriman (HTTP 429). Tunggu sekitar ${Math.ceil(retryMs / 1000)} detik sebelum mencoba lagi. Jangan tekan Generate berulang kali.`);
+      }
+      throw new Error(data.message || data.error || `AI Horde gagal (HTTP ${res.status}).`);
+    }
+    hordeNextSubmitAt = Date.now() + 1100;
+    return data;
+  };
+  const task = hordeSubmitChain.then(run, run);
+  hordeSubmitChain = task.catch(() => {});
+  return task;
+}
+
+// ==================== INDEXEDDB STORAGE ====================
+let db;
+let dbOpenPromise = null;
+const DB_NAME = "WazzappSpicyDB_V2";
+const DB_VERSION = 1;
+const DB_STORES = ["characters", "lorebooks", "rulebooks", "personas", "sessions", "groups", "genHistory"];
+
+function initDB() {
+  if (db && db.objectStoreNames) return Promise.resolve(db);
+  if (dbOpenPromise) return dbOpenPromise;
+  if (!window.indexedDB) {
+    const err = new Error("Browser ini tidak menyediakan IndexedDB. Buka aplikasi melalui website HTTPS atau browser yang mendukung penyimpanan lokal.");
+    addSystemLog("error", "IndexedDB", err.message);
+    return Promise.reject(err);
+  }
+  dbOpenPromise = new Promise((resolve, reject) => {
+    let settled = false;
+    let blockedTimer = null;
+    let req;
+    const finishError = (err) => {
+      if (settled) return;
+      settled = true;
+      if (blockedTimer) clearTimeout(blockedTimer);
+      dbOpenPromise = null;
+      const error = err instanceof Error ? err : new Error(describeError(err));
+      addSystemLog("error", "IndexedDB", "Gagal membuka database: " + error.message);
+      reject(error);
+    };
+    try {
+      req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (event) => {
+        const upgradeDb = event.target.result;
+        DB_STORES.forEach(store => {
+          if (!upgradeDb.objectStoreNames.contains(store)) upgradeDb.createObjectStore(store, { keyPath: "id" });
+        });
+      };
+      req.onblocked = () => {
+        addSystemLog("warn", "IndexedDB", "Pembukaan database tertahan tab lain. Tutup tab Wazzapp lain, lalu muat ulang halaman.");
+        if (!blockedTimer) blockedTimer = setTimeout(() => finishError(new Error("Database masih dikunci tab browser lain setelah 15 detik.")), 15000);
+      };
+      req.onerror = (event) => finishError(req.error || event.target?.error || new Error("Permintaan membuka database gagal."));
+      req.onsuccess = () => {
+        const openedDb = req.result;
+        if (settled) { try { openedDb.close(); } catch (_) {} return; }
+        settled = true;
+        if (blockedTimer) clearTimeout(blockedTimer);
+        db = openedDb;
+        db.onversionchange = () => {
+          addSystemLog("warn", "IndexedDB", "Versi database berubah. Koneksi lama ditutup agar tab lain dapat melanjutkan.");
+          try { openedDb.close(); } catch (_) {}
+          if (db === openedDb) db = null;
+          dbOpenPromise = null;
+        };
+        openedDb.onclose = () => {
+          if (db === openedDb) db = null;
+          dbOpenPromise = null;
+          addSystemLog("warn", "IndexedDB", "Koneksi database tertutup. Muat ulang halaman untuk menyambungkan kembali.");
+        };
+        addSystemLog("info", "Startup", `IndexedDB berhasil dimuat (${location.protocol}).`);
+        resolve(openedDb);
+      };
+    } catch (err) { finishError(err); }
+  });
+  return dbOpenPromise;
+}
+
+const dbPut = (store, data) => new Promise(res => {
+  if (!db) return res(false);
+  try {
+    const tx = db.transaction(store, "readwrite");
+    tx.objectStore(store).put(data);
+    tx.oncomplete = () => res(true);
+    tx.onerror = (e) => { addSystemLog("error", `DB:${store}`, e.target?.error?.message || "Put failed"); res(false); };
+  } catch (e) { addSystemLog("error", `DB:${store}`, e.message); res(false); }
+});
+const dbGet = (store, key) => new Promise(res => {
+  if (!key || !db) return res(null);
+  try {
+    const tx = db.transaction(store, "readonly");
+    const r = tx.objectStore(store).get(key);
+    r.onsuccess = () => res(r.result || null);
+    r.onerror = () => res(null);
+  } catch (e) { res(null); }
+});
+const dbGetAll = (store) => new Promise(res => {
+  if (!db) return res([]);
+  try {
+    const tx = db.transaction(store, "readonly");
+    const r = tx.objectStore(store).getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => res([]);
+  } catch (e) { res([]); }
+});
+const dbDelete = (store, key) => new Promise(res => {
+  if (!db) return res(false);
+  try {
+    const tx = db.transaction(store, "readwrite");
+    tx.objectStore(store).delete(key);
+    tx.oncomplete = () => res(true);
+    tx.onerror = () => res(false);
+  } catch (e) { res(false); }
+});
+
+// ==================== DEFAULT PROMPT & USER PROFILE ====================
+const DEFAULT_SYS_PROMPT = `You are a creative, friendly roleplay and storytelling partner. Keep all interactions age-appropriate and non-explicit.
+Tone & Style: Write naturally, expressively, and emotionally in the user's preferred language. Use *asterisks* for actions and gestures when appropriate. Respect boundaries and keep romantic content non-explicit.
+Do not request, create, or describe nude or sexual images. If a photo is requested, offer a safe, fully clothed, non-sexual scene.`;
+
+function getUserProfile() {
+  return {
+    username: localStorage.getItem("prof_username") || "odiaugust",
+    name: localStorage.getItem("prof_name") || "Odi",
+    avatar: localStorage.getItem("prof_avatar") || "",
+    highlights: localStorage.getItem("prof_highlights") || "",
+    explicit: localStorage.getItem("prof_explicit") !== "0",
+    blurExplicit: localStorage.getItem("prof_blur") === "1",
+    chatLang: localStorage.getItem("prof_chat_lang") || "Indonesian"
+  };
+}
+
+function getSettings() {
+  return {
+    orKey: localStorage.getItem("cfg_or_key") || "",
+    orModel: localStorage.getItem("cfg_or_model") || "google/gemma-4-26b-a4b-it:free",
+    orMode: localStorage.getItem("cfg_or_mode") || "auto",
+    temp: parseFloat(localStorage.getItem("cfg_temp") || "0.9"),
+    maxTokens: parseInt(localStorage.getItem("cfg_max_tokens") || "600"),
+    sysPrompt: localStorage.getItem("cfg_sysprompt") || DEFAULT_SYS_PROMPT,
+    hordeKey: localStorage.getItem("cfg_horde_key") || "0000000000",
+    activePersonaId: localStorage.getItem("active_persona_id") || ""
+  };
+}
+
+function applySavedAppearance() {
+  const r = document.documentElement.style;
+  r.setProperty("--bubble-user", localStorage.getItem("app_user_color") || "#005c4b");
+  r.setProperty("--bubble-ai", localStorage.getItem("app_ai_color") || "#202c33");
+  r.setProperty("--bg-main", localStorage.getItem("app_bg_color") || "#0b141a");
+  r.setProperty("--chat-font-size", (localStorage.getItem("app_font_size") || "14.5") + "px");
+  refreshTopProfileAvatars();
+}
+
+function refreshTopProfileAvatars() {
+  const prof = getUserProfile();
+  ["home-top-avatar", "chats-top-avatar", "prof-top-avatar"].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    if (prof.avatar) btn.innerHTML = `<img src="${escapeHtml(safeImageSrc(prof.avatar))}" alt="">`;
+    else btn.innerText = (prof.name || "U")[0].toUpperCase();
+  });
+}
+
+// ==================== GLOBAL STATE ====================
+let activeSessionId = null;
+let currentSession = null;
+let removeMode = false;
+let selectedMsgIds = new Set();
+let editingMsgIndex = null;
+let isSending = false;
+let varTargetTextareaId = null;
+
+let editorLoreIds = [];
+let editorRuleId = "";
+
+let studioMode = "standalone";
+let studioHistory = [];
+let selectedStudioItemId = null;
+let studioImg2ImgBase64 = null;
+let selectedGenModelKey = "auto";
+let seedLocked = false;
+const IMAGE_STYLES = [
+  { name: "Realistic", suffix: ", photorealistic, 8k uhd, natural skin texture, soft studio lighting, sharp focus" },
+  { name: "Anime", suffix: ", anime style, vibrant colors, detailed cel shading, high quality illustration" },
+  { name: "Cinematic", suffix: ", cinematic lighting, dramatic shadows, shallow depth of field, film grain, 35mm photography" },
+  { name: "None", suffix: "" }
+];
+let currentStyleIdx = 0;
+
+// ==================== NAVIGATION & DRAWER ====================
+function toggleDrawer(open) {
+  document.getElementById("left-drawer").classList.toggle("open", open);
+  document.getElementById("drawer-backdrop").classList.toggle("active", open);
+  if (open) updateLogBadge();
+}
+
+function toggleSubmenu(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === "none" ? "flex" : "none";
+}
+
+function navTo(viewId) {
+  toggleDrawer(false);
+  closeChatDropdown();
+  if (viewId !== "view-chat") {
+    isSending = false;
+    const sendBtn = document.getElementById("chat-send-btn");
+    if (sendBtn) sendBtn.disabled = false;
+  }
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  const target = document.getElementById(viewId);
+  if (target) target.classList.add("active");
+
+  if (viewId === "view-home") renderHomeList();
+  if (viewId === "view-chats") renderAllChatsList();
+  if (viewId === "view-my-chatbots") renderMyChatbotsList();
+  if (viewId === "view-favorites") renderFavoritesList();
+  if (viewId === "view-lorebooks") renderLorebooksList();
+  if (viewId === "view-rulebooks") renderRulebooksList();
+  if (viewId === "view-groups") renderGroupsList();
+  if (viewId === "view-personas") renderPersonasList();
+  if (viewId === "view-profile") loadProfileSettingsUI();
+  if (viewId === "view-voices") loadVoicesUI();
+  if (viewId === "view-settings") loadSettingsUI();
+  if (viewId === "view-logs") renderSystemLogs();
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove("active"); }
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 110) + "px";
+}
+
+function handleChatInputKey(e) {
+  if (e.key === "Enter" && !e.shiftKey && window.innerWidth > 768) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ==================== PROFILE SETTINGS & CLONE TO PERSONA ====================
+async function loadProfileSettingsUI() {
+  const p = getUserProfile();
+  const s = getSettings();
+  document.getElementById("prof-username").value = p.username;
+  document.getElementById("prof-name").value = p.name;
+  document.getElementById("prof-highlights").value = p.highlights;
+  document.getElementById("prof-explicit-chk").checked = p.explicit;
+  document.getElementById("prof-blur-chk").checked = p.blurExplicit;
+  document.getElementById("prof-lang-label").innerText = `${p.chatLang} >`;
+
+  const shortModel = s.orModel.split("/").pop().replace(":free", "");
+  document.getElementById("prof-model-label").innerText = `${shortModel} >`;
+
+  setProfileAvatarPreview(p.avatar);
+  updateProfileCounters();
+}
+
+function setProfileAvatarPreview(dataUrl) {
+  document.getElementById("prof-avatar-data").value = dataUrl || "";
+  const img = document.getElementById("prof-avatar-prev");
+  const ph = document.getElementById("prof-avatar-placeholder");
+  if (dataUrl) { img.src = dataUrl; img.style.display = "block"; ph.style.display = "none"; }
+  else { img.style.display = "none"; ph.style.display = "block"; }
+}
+
+function handleProfileAvatarUpload(e) {
+  const file = e.target.files[0];
+  if (file) resizeFileToDataUrl(file, 320, 320, (dataUrl) => setProfileAvatarPreview(dataUrl));
+  e.target.value = "";
+}
+
+function openProfileAvatarGenerator() {
+  const name = document.getElementById("prof-name").value.trim();
+  const high = document.getElementById("prof-highlights").value.trim();
+  const initialPrompt = high ? `Portrait of ${name}, ${high.slice(0, 120)}, realistic photography` : `Portrait of young Indonesian man ${name}, smart casual suit, soft lighting`;
+  openImageStudio("profileAvatar", null, initialPrompt);
+}
+
+function updateProfileCounters() {
+  const u = document.getElementById("prof-username").value || "";
+  const n = document.getElementById("prof-name").value || "";
+  const h = document.getElementById("prof-highlights").value || "";
+  document.getElementById("cnt-prof-user").innerText = `${u.length}/20`;
+  document.getElementById("cnt-prof-name").innerText = `${n.length}/20`;
+  document.getElementById("cnt-prof-high").innerText = `${h.length}/2000`;
+}
+
+async function saveUserProfile() {
+  const username = document.getElementById("prof-username").value.trim() || "user";
+  const name = document.getElementById("prof-name").value.trim() || "User";
+  const avatar = document.getElementById("prof-avatar-data").value;
+  const highlights = document.getElementById("prof-highlights").value.trim();
+
+  safeSetStorage("prof_username", username);
+  safeSetStorage("prof_name", name);
+  safeSetStorage("prof_highlights", highlights);
+  if (!safeSetStorage("prof_avatar", avatar)) {
+    alert("Ukuran avatar terlalu besar untuk memori cepat, profil disimpan tanpa avatar.");
+  } else {
+    alert("Profil utama berhasil disimpan!");
+  }
+
+  await dbDelete("personas", "per_main_profile");
+  refreshTopProfileAvatars();
+}
+
+function saveGeneralProfilePrefs() {
+  safeSetStorage("prof_explicit", document.getElementById("prof-explicit-chk").checked ? "1" : "0");
+  safeSetStorage("prof_blur", document.getElementById("prof-blur-chk").checked ? "1" : "0");
+}
+
+function cyclePreferredLanguage() {
+  const langs = ["Indonesian", "English", "Casual Indo + English"];
+  const cur = localStorage.getItem("prof_chat_lang") || "Indonesian";
+  const next = langs[(langs.indexOf(cur) + 1) % langs.length];
+  safeSetStorage("prof_chat_lang", next);
+  document.getElementById("prof-lang-label").innerText = `${next} >`;
+}
+
+function toggleProfileAdvanced() {
+  const panel = document.getElementById("prof-adv-section");
+  const chev = document.getElementById("prof-adv-chevron");
+  const isOpen = panel.classList.toggle("open");
+  chev.innerText = isOpen ? "▴" : "▾";
+}
+
+async function cloneProfileToNewPersona() {
+  const isOnProfile = document.getElementById("view-profile").classList.contains("active");
+  const p = getUserProfile();
+  const baseName = isOnProfile ? (document.getElementById("prof-name").value.trim() || p.name) : p.name;
+  const baseAvatar = isOnProfile ? document.getElementById("prof-avatar-data").value : p.avatar;
+  const baseDesc = isOnProfile ? document.getElementById("prof-highlights").value.trim() : p.highlights;
+
+  const newId = "per_" + Date.now();
+  await dbPut("personas", {
+    id: newId,
+    name: `${baseName} (Clone)`,
+    chatName: baseName,
+    avatar: baseAvatar,
+    description: baseDesc
+  });
+  openPersonaEditor(newId);
+}
+
+async function resetAllLocalData() {
+  if (!confirm("Hapus semua karakter, persona, dan riwayat percakapan lokal di perangkat ini?")) return;
+  localStorage.clear();
+  indexedDB.deleteDatabase(DB_NAME);
+  location.reload();
+}
+
+// ==================== HOME & LIST RENDERERS (SAFE DOM BINDING) ====================
+async function renderHomeList() {
+  const q = (document.getElementById("home-search").value || "").toLowerCase();
+  const list = document.getElementById("home-char-list");
+  const chars = await dbGetAll("characters");
+  const filtered = chars.filter(c =>
+    (c.name || "").toLowerCase().includes(q) ||
+    (c.title || "").toLowerCase().includes(q) ||
+    (c.tags || "").toLowerCase().includes(q)
+  );
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div style="padding:45px 20px; text-align:center; color:var(--text-sub); line-height:1.6;">
+      Belum ada chatbot.<br>Tekan tombol <b>+</b> di kanan bawah untuk membuat karakter baru, lalu masukkan API Key di menu <b>☰ -&gt; Generation &amp; API</b>.
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = "";
+  for (const c of filtered) {
+    const tagsHtml = (c.tags || "").split(",").filter(t => t.trim()).slice(0, 3).map(t => `<span class="tag-pill">${escapeHtml(t.trim())}</span>`).join("");
+    const item = document.createElement("div");
+    item.className = "list-item";
+    item.addEventListener("click", () => startOrResumeCharChat(c.id));
+    item.innerHTML = `
+      ${c.avatar ? `<img class="avatar" src="${escapeHtml(safeImageSrc(c.avatar))}">` : `<div class="avatar">${escapeHtml((c.name || "C")[0].toUpperCase())}</div>`}
+      <div class="list-info">
+        <div class="list-top">
+          <span class="list-name">${escapeHtml(c.name)} ${c.isDraft ? '<span class="badge badge-beta">Draft</span>' : ""} ${c.favorite ? "❤️" : ""}</span>
+          <span style="font-size:11.5px; color:var(--text-sub);">${escapeHtml(c.handle || "")}</span>
+        </div>
+        <div class="list-preview">${escapeHtml(c.title || c.scenario || c.personality || c.greeting || "")}</div>
+        <div>${tagsHtml}</div>
+      </div>
+    `;
+    list.appendChild(item);
+  }
+}
+
+async function renderMyChatbotsList() {
+  const list = document.getElementById("my-chatbots-list");
+  const chars = await dbGetAll("characters");
+  list.innerHTML = chars.length ? "" : `<div style="padding:30px; text-align:center; color:var(--text-sub);">Belum ada chatbot buatanmu.</div>`;
+  chars.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.innerHTML = `
+      ${c.avatar ? `<img class="avatar" src="${escapeHtml(safeImageSrc(c.avatar))}">` : `<div class="avatar">${escapeHtml((c.name || "C")[0].toUpperCase())}</div>`}
+      <div class="list-info">
+        <div class="list-name">${escapeHtml(c.name)} ${c.isDraft ? '<span class="badge badge-beta">Draft</span>' : ""}</div>
+        <div class="list-preview">${escapeHtml(c.title || c.personality || "")}</div>
+      </div>
+      <button type="button" class="btn-secondary" style="padding:6px 10px;">✏️ Edit</button>
+    `;
+    div.querySelector(".list-info").addEventListener("click", () => startOrResumeCharChat(c.id));
+    div.querySelector("button").addEventListener("click", (e) => { e.stopPropagation(); openCharEditor(c.id); });
+    list.appendChild(div);
+  });
+}
+
+async function renderFavoritesList() {
+  const list = document.getElementById("favorites-list");
+  const chars = (await dbGetAll("characters")).filter(c => c.favorite);
+  list.innerHTML = chars.length ? "" : `<div style="padding:30px; text-align:center; color:var(--text-sub);">Belum ada chatbot favorit.</div>`;
+  chars.forEach(c => {
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.addEventListener("click", () => startOrResumeCharChat(c.id));
+    div.innerHTML = `
+      ${c.avatar ? `<img class="avatar" src="${escapeHtml(safeImageSrc(c.avatar))}">` : `<div class="avatar">${escapeHtml((c.name || "C")[0].toUpperCase())}</div>`}
+      <div class="list-info">
+        <div class="list-name">${escapeHtml(c.name)} ❤️</div>
+        <div class="list-preview">${escapeHtml(c.title || c.greeting || "")}</div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+async function renderAllChatsList() {
+  const list = document.getElementById("all-chats-list");
+  const sessions = (await dbGetAll("sessions")).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (!sessions.length) {
+    list.innerHTML = `<div style="padding:30px; text-align:center; color:var(--text-sub);">Belum ada riwayat percakapan.</div>`;
+    return;
+  }
+  list.innerHTML = "";
+  for (const s of sessions) {
+    const msgs = s.messages || [];
+    const last = msgs[msgs.length - 1];
+    const preview = last ? last.content.replace(/\[IMAGE:[\s\S]*?(?:\]|$)/gi, "📷 Foto") : "Kosong";
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.addEventListener("click", () => openSession(s.id));
+    div.innerHTML = `
+      <div class="avatar">${escapeHtml((s.title || "C")[0].toUpperCase())}</div>
+      <div class="list-info">
+        <div class="list-top"><span class="list-name">${escapeHtml(s.title || "Percakapan")}</span></div>
+        <div class="list-preview">${escapeHtml(preview)}</div>
+      </div>
+    `;
+    list.appendChild(div);
+  }
+}
+
+// ==================== CHATBOT EDITOR ====================
+async function openCharEditor(charId = null) {
+  toggleDrawer(false);
+  closeChatDropdown();
+  document.getElementById("ed-char-id").value = charId || "";
+  document.getElementById("char-editor-title").innerText = charId ? "Edit Chatbot" : "Create Chatbot";
+  document.getElementById("ed-char-delete").style.display = charId ? "block" : "none";
+
+  let charData = charId ? await dbGet("characters", charId) : null;
+  editorLoreIds = charData ? [...(charData.lorebookIds || [])] : [];
+  editorRuleId = charData ? (charData.rulebookId || "") : "";
+  const defaultHandle = "@" + getUserProfile().username;
+
+  document.getElementById("ed-char-name").value = charData ? (charData.name || "") : "";
+  document.getElementById("ed-char-title").value = charData ? (charData.title || "") : "";
+  document.getElementById("ed-char-handle").value = charData ? (charData.handle || defaultHandle) : defaultHandle;
+  document.getElementById("ed-char-greeting").value = charData ? (charData.greeting || "") : "";
+  document.getElementById("ed-char-personality").value = charData ? (charData.personality || "") : "";
+  document.getElementById("ed-char-scenario").value = charData ? (charData.scenario || "") : "";
+  document.getElementById("ed-char-example").value = charData ? (charData.example || "") : "";
+  document.getElementById("ed-char-appearance").value = charData ? (charData.appearance || "") : "";
+  document.getElementById("ed-char-tags").value = charData ? (charData.tags || "") : "";
+  document.getElementById("ed-char-pitch").value = charData && charData.voicePitch ? charData.voicePitch : (localStorage.getItem("tts_pitch") || "1.1");
+  document.getElementById("ed-char-rate").value = charData && charData.voiceRate ? charData.voiceRate : (localStorage.getItem("tts_rate") || "1.0");
+  document.getElementById("ed-char-fav").value = charData && charData.favorite ? "1" : "0";
+  document.getElementById("char-fav-btn").innerText = charData && charData.favorite ? "❤️" : "🤍";
+  document.getElementById("ed-char-pers-vis").checked = charData ? !!charData.personalityVisible : false;
+  document.getElementById("ed-char-allow-groups").checked = charData ? (charData.allowInGroups !== false) : true;
+
+  setCharVisibility(charData ? (charData.visibility || "private") : "private");
+  setEditorAvatarPreview(charData ? charData.avatar : "");
+  await refreshEditorAttachmentBadges();
+  updateEditorCounters();
+
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-char-editor").classList.add("active");
+}
+
+function setEditorAvatarPreview(dataUrl) {
+  const box = document.getElementById("ed-avatar-box");
+  const prev = document.getElementById("ed-char-avatar-prev");
+  document.getElementById("ed-char-avatar").value = dataUrl || "";
+  if (dataUrl) { prev.src = dataUrl; box.style.display = "flex"; }
+  else { box.style.display = "none"; }
+}
+
+function handleEditorAvatarUpload(e) {
+  const file = e.target.files[0];
+  if (file) resizeFileToDataUrl(file, 384, 384, (dataUrl) => setEditorAvatarPreview(dataUrl));
+  e.target.value = "";
+}
+
+function openAvatarGenerator() {
+  const app = document.getElementById("ed-char-appearance").value.trim();
+  const name = document.getElementById("ed-char-name").value.trim();
+  const title = document.getElementById("ed-char-title").value.trim();
+  const initialPrompt = app || (name ? `An artistic portrait of ${name}, ${title}, detailed face, soft lighting` : "");
+  openImageStudio("avatar", null, initialPrompt);
+}
+
+async function handleImportCharacterCard(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    let rawJson = null;
+    if (file.name.toLowerCase().endsWith(".json")) {
+      rawJson = JSON.parse(await file.text());
+    } else if (file.name.toLowerCase().endsWith(".png")) {
+      const buf = await file.arrayBuffer();
+      const extracted = extractPngCharaChunk(buf);
+      if (!extracted) return alert("File PNG ini tidak memiliki metadata Character Card.");
+      rawJson = JSON.parse(extracted);
+      resizeFileToDataUrl(file, 384, 384, (dataUrl) => setEditorAvatarPreview(dataUrl));
+    }
+    if (!rawJson) return;
+    const d = rawJson.data || rawJson;
+    if (d.name) document.getElementById("ed-char-name").value = String(d.name).slice(0, 20);
+    if (d.creator_notes || d.title) document.getElementById("ed-char-title").value = String(d.title || d.creator_notes || "").slice(0, 100);
+    if (d.first_mes || d.greeting) document.getElementById("ed-char-greeting").value = d.first_mes || d.greeting;
+    if (d.description || d.personality) document.getElementById("ed-char-personality").value = [d.description, d.personality].filter(Boolean).join("\n\n");
+    if (d.scenario) document.getElementById("ed-char-scenario").value = d.scenario;
+    if (d.mes_example || d.example) document.getElementById("ed-char-example").value = d.mes_example || d.example;
+    if (Array.isArray(d.tags)) document.getElementById("ed-char-tags").value = d.tags.join(", ");
+    if (d.creator) document.getElementById("ed-char-handle").value = d.creator.startsWith("@") ? d.creator : `@${d.creator}`;
+    updateEditorCounters();
+    addSystemLog("info", "Import Card", `Berhasil mengimpor kartu karakter: ${d.name || "Character"}`);
+    alert(`Berhasil mengimpor kartu karakter "${d.name || "Character"}"!`);
+  } catch (err) {
+    addSystemLog("error", "Import Card", err.message);
+    alert("Gagal membaca Character Card: " + err.message);
+  } finally { e.target.value = ""; }
+}
+
+function extractPngCharaChunk(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const bytes = new Uint8Array(arrayBuffer);
+  let offset = 8;
+  const decoder = new TextDecoder("latin1");
+  const utf8Decoder = new TextDecoder("utf-8");
+  while (offset + 12 <= view.byteLength) {
+    const length = view.getUint32(offset);
+    if (offset + 12 + length > view.byteLength) break;
+    const type = decoder.decode(bytes.slice(offset + 4, offset + 8));
+    if (type === "tEXt" || type === "iTXt") {
+      const data = bytes.slice(offset + 8, offset + 8 + length);
+      const nullIdx = data.indexOf(0);
+      if (nullIdx !== -1) {
+        const keyword = decoder.decode(data.slice(0, nullIdx)).toLowerCase();
+        if (keyword === "chara" || keyword === "ccv3") {
+          let textStart = nullIdx + 1;
+          if (type === "iTXt") {
+            let nulls = 0;
+            for (let j = nullIdx + 3; j < data.length; j++) {
+              if (data[j] === 0) { nulls++; if (nulls === 2) { textStart = j + 1; break; } }
+            }
+          }
+          const b64Str = decoder.decode(data.slice(textStart)).replace(/\s+/g, "");
+          const binStr = atob(b64Str);
+          const u8 = new Uint8Array(binStr.length);
+          for (let i = 0; i < binStr.length; i++) u8[i] = binStr.charCodeAt(i);
+          return utf8Decoder.decode(u8);
+        }
+      }
+    }
+    offset += 12 + length;
+  }
+  return null;
+}
+function setCharVisibility(vis) {
+  document.getElementById("ed-char-visibility").value = vis;
+  document.querySelectorAll(".vis-pill").forEach(btn => btn.classList.toggle("active", btn.dataset.vis === vis));
+  const hints = { public: "Everyone can view and chat.", private: "Only you can chat.", unlisted: "Anyone with the link can chat." };
+  document.getElementById("vis-hint").innerText = hints[vis] || "";
+}
+
+function toggleAdvancedEditor() {
+  const panel = document.getElementById("adv-section");
+  const chev = document.getElementById("adv-chevron");
+  const isOpen = panel.classList.toggle("open");
+  chev.innerText = isOpen ? "▴" : "▾";
+}
+
+function openVarPicker(textareaId) {
+  varTargetTextareaId = textareaId;
+  document.getElementById("modal-var-picker").classList.add("active");
+}
+
+function applyPickedVar(varStr) {
+  closeModal("modal-var-picker");
+  if (!varTargetTextareaId) return;
+  const ta = document.getElementById(varTargetTextareaId);
+  const start = ta.selectionStart ?? ta.value.length;
+  const end = ta.selectionEnd ?? ta.value.length;
+  ta.value = ta.value.substring(0, start) + varStr + ta.value.substring(end);
+  ta.focus();
+  ta.selectionStart = ta.selectionEnd = start + varStr.length;
+  updateEditorCounters();
+}
+
+const estTokens = (str) => ((str || "").trim() ? Math.ceil((str || "").trim().length / 4) : 0);
+
+function updateEditorCounters() {
+  const name = document.getElementById("ed-char-name").value || "";
+  const title = document.getElementById("ed-char-title").value || "";
+  const greet = document.getElementById("ed-char-greeting").value || "";
+  const pers = document.getElementById("ed-char-personality").value || "";
+  const scen = document.getElementById("ed-char-scenario").value || "";
+  const ex = document.getElementById("ed-char-example").value || "";
+  const tagsRaw = document.getElementById("ed-char-tags").value || "";
+
+  document.getElementById("cnt-name").innerText = `${name.length}/20`;
+  document.getElementById("cnt-title").innerText = `${title.length}/100`;
+  const tGreet = estTokens(greet), tPers = estTokens(pers), tScen = estTokens(scen), tEx = estTokens(ex);
+  document.getElementById("cnt-greeting").innerText = `${greet.length}/4000 characters | ${tGreet} tokens`;
+  document.getElementById("cnt-personality").innerText = `${pers.length}/5000 characters | ${tPers} tokens`;
+  document.getElementById("cnt-scenario").innerText = `${scen.length}/4000 characters | ${tScen} tokens`;
+  document.getElementById("cnt-example").innerText = `${ex.length}/4000 characters | ${tEx} tokens`;
+  const tagCount = tagsRaw.split(",").map(t => t.trim()).filter(Boolean).length;
+  document.getElementById("cnt-tags").innerText = `${tagCount}/12`;
+  document.getElementById("total-tokens-bottom").innerText = estTokens(name) + estTokens(title) + tGreet + tPers + tScen + tEx;
+}
+
+function testEditorCharVoice() {
+  const p = parseFloat(document.getElementById("ed-char-pitch").value || "1.1");
+  const r = parseFloat(document.getElementById("ed-char-rate").value || "1.0");
+  const nm = document.getElementById("ed-char-name").value.trim() || "aku";
+  speakRawText(`Halo, nama aku ${nm}. Suara ini sudah cocok belum?`, p, r);
+}
+
+async function openEditorLoreModal() {
+  const lores = await dbGetAll("lorebooks");
+  const box = document.getElementById("modal-ed-lore-list");
+  box.innerHTML = "";
+  if (!lores.length) {
+    box.innerHTML = `<span class="hint">Belum ada Lorebook. Buat dulu di menu <b>☰ -&gt; Create -&gt; Lorebook</b>.</span>`;
+  } else {
+    lores.forEach(l => {
+      const lbl = document.createElement("label");
+      lbl.className = "chk-row";
+      lbl.innerHTML = `<input type="checkbox" ${editorLoreIds.includes(l.id) ? "checked" : ""}> <span>📖 ${escapeHtml(l.name)} (${(l.entries || []).length} entri)</span>`;
+      lbl.querySelector("input").addEventListener("change", (e) => toggleEditorLore(l.id, e.target.checked));
+      box.appendChild(lbl);
+    });
+  }
+  document.getElementById("modal-ed-lorebooks").classList.add("active");
+}
+
+async function toggleEditorLore(id, checked) {
+  if (checked && !editorLoreIds.includes(id)) editorLoreIds.push(id);
+  if (!checked) editorLoreIds = editorLoreIds.filter(x => x !== id);
+  await refreshEditorAttachmentBadges();
+}
+
+async function openEditorRuleModal() {
+  const rules = await dbGetAll("rulebooks");
+  const box = document.getElementById("modal-ed-rule-list");
+  box.innerHTML = "";
+
+  const noneBtn = document.createElement("button");
+  noneBtn.type = "button";
+  noneBtn.className = "btn-secondary";
+  noneBtn.style.textAlign = "left";
+  noneBtn.innerHTML = `🚫 Tanpa Rulebook ${!editorRuleId ? "✅" : ""}`;
+  noneBtn.addEventListener("click", () => selectEditorRule(""));
+  box.appendChild(noneBtn);
+
+  rules.forEach(r => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-secondary";
+    btn.style.textAlign = "left";
+    btn.innerHTML = `📜 <b>${escapeHtml(r.name)}</b> ${editorRuleId === r.id ? "✅" : ""}`;
+    btn.addEventListener("click", () => selectEditorRule(r.id));
+    box.appendChild(btn);
+  });
+  document.getElementById("modal-ed-rulebook").classList.add("active");
+}
+
+async function selectEditorRule(rid) { editorRuleId = rid; closeModal("modal-ed-rulebook"); await refreshEditorAttachmentBadges(); }
+
+async function refreshEditorAttachmentBadges() {
+  const loreBox = document.getElementById("ed-attached-lores-badges");
+  loreBox.innerHTML = "";
+  for (const lid of editorLoreIds) {
+    const l = await dbGet("lorebooks", lid);
+    if (l) loreBox.innerHTML += `<span class="tag-pill" style="font-size:12px; padding:4px 10px;">📖 ${escapeHtml(l.name)}</span>`;
+  }
+  const ruleBox = document.getElementById("ed-attached-rule-badge");
+  ruleBox.innerHTML = "";
+  if (editorRuleId) {
+    const r = await dbGet("rulebooks", editorRuleId);
+    if (r) ruleBox.innerHTML = `<span class="tag-pill" style="font-size:12px; padding:4px 10px;">📜 ${escapeHtml(r.name)}</span>`;
+  }
+}
+
+async function aiAssistField(fieldType) {
+  const s = getSettings();
+  if (!s.orKey) return alert("Masukkan OpenRouter API Key di Pengaturan terlebih dahulu!");
+  const name = document.getElementById("ed-char-name").value.trim() || "Karakter";
+  const title = document.getElementById("ed-char-title").value.trim();
+  const pers = document.getElementById("ed-char-personality").value.trim();
+  const scen = document.getElementById("ed-char-scenario").value.trim();
+
+  const fieldMap = {
+    greeting: { el: "ed-char-greeting", instr: "Buatkan 1 pesan pembuka (greeting) roleplay dalam Bahasa Indonesia yang luwes, santai, natural, dan ekspresif menggunakan *bintang* untuk aksi fisik. Gunakan {{user}} untuk memanggil pengguna." },
+    personality: { el: "ed-char-personality", instr: "Buatkan deskripsi kepribadian, sifat, latar belakang, dan gaya bicara karakter dalam Bahasa Indonesia yang mendalam dan realistis." },
+    scenario: { el: "ed-char-scenario", instr: "Buatkan deskripsi skenario, situasi, waktu, dan latar tempat percakapan dalam Bahasa Indonesia yang imersif." },
+    example: { el: "ed-char-example", instr: "Buatkan 2 contoh percakapan singkat dalam Bahasa Indonesia menggunakan format {{user}}: ... dan {{char}}: ... agar AI meniru gaya bahasa yang luwes." }
+  };
+
+  const target = fieldMap[fieldType];
+  const ta = document.getElementById(target.el);
+  const old = ta.value;
+  ta.value = "Sedang menulis dengan AI...";
+  try {
+    const content = await callOpenRouterWithFallback(s.orKey, s.orModel, [
+      { role: "system", content: target.instr + " Langsung tulis hasilnya tanpa kata pengantar." },
+      { role: "user", content: `Name: ${name}\nTitle: ${title}\nPersonality: ${pers}\nScenario: ${scen}` }
+    ], 0.85, 320, s.orMode);
+    ta.value = content || old;
+    updateEditorCounters();
+  } catch (e) { ta.value = old; alert("Gagal membuat teks: " + e.message); }
+}
+
+function toggleEditorFavorite() {
+  const inp = document.getElementById("ed-char-fav");
+  inp.value = inp.value === "1" ? "0" : "1";
+  document.getElementById("char-fav-btn").innerText = inp.value === "1" ? "❤️" : "🤍";
+}
+
+function cancelCharEditor() {
+  if (activeSessionId && currentSession) openSession(activeSessionId);
+  else navTo("view-home");
+}
+
+async function saveChatbot(isDraft = false) {
+  const id = document.getElementById("ed-char-id").value || "char_" + Date.now();
+  const name = document.getElementById("ed-char-name").value.trim();
+  if (!name) return alert("Nama karakter wajib diisi!");
+
+  const charObj = {
+    id, name,
+    title: document.getElementById("ed-char-title").value.trim(),
+    handle: document.getElementById("ed-char-handle").value.trim() || ("@" + getUserProfile().username),
+    avatar: document.getElementById("ed-char-avatar").value,
+    greeting: document.getElementById("ed-char-greeting").value.trim(),
+    personality: document.getElementById("ed-char-personality").value.trim(),
+    scenario: document.getElementById("ed-char-scenario").value.trim(),
+    example: document.getElementById("ed-char-example").value.trim(),
+    appearance: document.getElementById("ed-char-appearance").value.trim(),
+    tags: document.getElementById("ed-char-tags").value.trim(),
+    voicePitch: document.getElementById("ed-char-pitch").value || "1.1",
+    voiceRate: document.getElementById("ed-char-rate").value || "1.0",
+    visibility: document.getElementById("ed-char-visibility").value,
+    personalityVisible: document.getElementById("ed-char-pers-vis").checked,
+    allowInGroups: document.getElementById("ed-char-allow-groups").checked,
+    lorebookIds: editorLoreIds,
+    rulebookId: editorRuleId,
+    favorite: document.getElementById("ed-char-fav").value === "1",
+    isDraft
+  };
+
+  await dbPut("characters", charObj);
+  if (isDraft) { alert("Draf karakter tersimpan!"); navTo("view-my-chatbots"); }
+  else await startOrResumeCharChat(id);
+}
+
+async function deleteChatbot() {
+  const id = document.getElementById("ed-char-id").value;
+  if (!id || !confirm("Hapus chatbot ini?")) return;
+  await dbDelete("characters", id);
+  if (currentSession && currentSession.charId === id) {
+    activeSessionId = null;
+    currentSession = null;
+  }
+  navTo("view-home");
+}
+
+// ==================== GENERATE IMAGE STUDIO ====================
+const MODEL_MAP = {
+  auto: { models: [], w: 512, h: 640 },
+  flux: { models: ["Flux.1-Schnell"], w: 512, h: 640 },
+  realistic: { models: ["Deliberate", "Realistic Vision", "ICBINP - I Can't Believe It's Not Photography"], w: 512, h: 640 },
+  anime: { models: ["AnyLoRA", "Counterfeit", "Anything Diffusion"], w: 512, h: 640 },
+  pony: { models: ["Pony Diffusion XL", "AutismMix SDXL"], w: 512, h: 640 }
+};
+
+async function openImageStudio(mode = "standalone", refImgSrc = null, initialPrompt = "") {
+  toggleDrawer(false);
+  closeChatDropdown();
+  studioMode = mode;
+
+  const saveBtn = document.getElementById("gen-save-btn");
+  saveBtn.innerText = mode === "chat" ? "Send to Chat" : (mode === "avatar" || mode === "profileAvatar" ? "Use as Avatar" : "Save Image");
+
+  if (initialPrompt) document.getElementById("gen-prompt").value = initialPrompt;
+  if (!seedLocked) document.getElementById("gen-seed").value = Math.floor(100000000 + Math.random() * 900000000);
+
+  if (refImgSrc) await activateImg2ImgRef(refImgSrc);
+  else clearImg2ImgRef();
+
+  await loadStudioHistoryStrip();
+
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-image-studio").classList.add("active");
+}
+
+function closeImageStudio() {
+  if (studioMode === "avatar") {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-char-editor").classList.add("active");
+  } else if (studioMode === "profileAvatar") {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-profile").classList.add("active");
+  } else if (studioMode === "chat" && activeSessionId) {
+    openSession(activeSessionId);
+  } else {
+    navTo("view-home");
+  }
+}
+
+async function loadStudioHistoryStrip() {
+  const all = (await dbGetAll("genHistory")).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  if (all.length > 10) {
+    for (const oldItem of all.slice(10)) await dbDelete("genHistory", oldItem.id);
+  }
+  studioHistory = all.slice(0, 10);
+  if (studioHistory.length > 0 && !selectedStudioItemId) selectedStudioItemId = studioHistory[0].id;
+  renderStudioHistoryStrip();
+}
+
+function renderStudioHistoryStrip() {
+  const strip = document.getElementById("gen-history-strip");
+  if (studioHistory.length === 0) {
+    strip.innerHTML = `<div style="width:100%; padding:24px 10px; text-align:center; color:var(--text-sub); font-size:12.5px; background:#181c20; border-radius:10px; border:1px dashed #2e353d;">
+      Hasil generate gambar akan muncul di deretan atas sini.
+    </div>`;
+    return;
+  }
+
+  strip.innerHTML = "";
+  studioHistory.forEach(item => {
+    const isSel = item.id === selectedStudioItemId;
+    const card = document.createElement("div");
+    card.className = "gen-thumb-card";
+    const img = document.createElement("img");
+    img.className = `gen-thumb ${isSel ? "selected" : ""}`;
+    img.src = item.url;
+    img.addEventListener("click", () => selectStudioThumb(item.id));
+    card.appendChild(img);
+
+    if (isSel) {
+      const tools = document.createElement("div");
+      tools.className = "gen-thumb-tools";
+      const btns = [
+        { icon: "✏️", title: "Edit / Img2Img", fn: () => useThumbForImg2Img(item.id) },
+        { icon: "⬇️", title: "Download", fn: () => downloadThumb(item.id) },
+        { icon: "⬜", title: "Full View", fn: () => fullscreenThumb(item.id) },
+        { icon: "🗑️", title: "Hapus", fn: () => deleteThumb(item.id) }
+      ];
+      btns.forEach(b => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.title = b.title;
+        btn.innerText = b.icon;
+        btn.addEventListener("click", b.fn);
+        tools.appendChild(btn);
+      });
+      card.appendChild(tools);
+    }
+    strip.appendChild(card);
+  });
+}
+
+function selectStudioThumb(id) {
+  selectedStudioItemId = id;
+  const item = studioHistory.find(x => x.id === id);
+  if (item && item.prompt) document.getElementById("gen-prompt").value = item.prompt;
+  if (item && item.seed) document.getElementById("gen-seed").value = item.seed;
+  renderStudioHistoryStrip();
+}
+
+async function useThumbForImg2Img(id) { const item = studioHistory.find(x => x.id === id); if (item) await activateImg2ImgRef(item.url); }
+function downloadThumb(id) { const item = studioHistory.find(x => x.id === id); if (!item) return; const a = document.createElement("a"); a.href = item.url; a.download = `wazzapp_${Date.now()}.jpg`; a.click(); }
+function fullscreenThumb(id) { const item = studioHistory.find(x => x.id === id); if (!item) return; document.getElementById("fullimg-src").src = item.url; document.getElementById("modal-fullimg").classList.add("active"); }
+async function deleteThumb(id) {
+  await dbDelete("genHistory", id);
+  studioHistory = studioHistory.filter(x => x.id !== id);
+  if (selectedStudioItemId === id) selectedStudioItemId = studioHistory.length > 0 ? studioHistory[0].id : null;
+  renderStudioHistoryStrip();
+}
+
+async function activateImg2ImgRef(src) {
+  const b64 = await normalizeImageSrcToJpegBase64(src, 512, 640);
+  if (!b64) return alert("Gambar referensi tidak dapat diproses.");
+  studioImg2ImgBase64 = b64;
+  document.getElementById("gen-i2i-thumb").src = src;
+  document.getElementById("gen-i2i-banner").style.display = "flex";
+  document.getElementById("gen-strength-group").style.display = "flex";
+}
+
+function clearImg2ImgRef() {
+  studioImg2ImgBase64 = null;
+  document.getElementById("gen-i2i-banner").style.display = "none";
+  document.getElementById("gen-strength-group").style.display = "none";
+}
+
+function handleStudioRefUpload(e) { const file = e.target.files[0]; if (file) resizeFileToDataUrl(file, 512, 640, (dataUrl) => activateImg2ImgRef(dataUrl)); e.target.value = ""; }
+function selectGenModel(cardEl) { document.querySelectorAll(".model-card").forEach(c => c.classList.remove("selected")); cardEl.classList.add("selected"); selectedGenModelKey = cardEl.dataset.model; }
+function cycleImageStyle() { currentStyleIdx = (currentStyleIdx + 1) % IMAGE_STYLES.length; document.getElementById("gen-style-label").innerText = IMAGE_STYLES[currentStyleIdx].name; }
+function toggleSeedLock() { seedLocked = !seedLocked; const btn = document.getElementById("gen-seed-lock"); btn.innerText = seedLocked ? "🔒" : "🔓"; btn.classList.toggle("locked", seedLocked); }
+
+async function autoFillImagePrompt() {
+  const s = getSettings();
+  const curPrompt = document.getElementById("gen-prompt").value.trim();
+  const charName = document.getElementById("ed-char-name").value.trim();
+  const charApp = document.getElementById("ed-char-appearance").value.trim();
+  if (!s.orKey) {
+    if (charApp) document.getElementById("gen-prompt").value = `An artistic portrait of ${charApp}, soft lighting, detailed face`;
+    else alert("Isi kolom Prompt dalam Bahasa Inggris atau masukkan OpenRouter API Key.");
+    return;
+  }
+  const box = document.getElementById("gen-prompt");
+  const oldVal = box.value;
+  box.value = "Menyusun deskripsi gambar...";
+  try {
+    const content = await callOpenRouterWithFallback(s.orKey, s.orModel, [
+      { role: "system", content: "Write a vivid, detailed, age-appropriate English image prompt. Keep every person fully clothed; no nudity, sexualization, or suggestive framing. Describe subject, clothing, setting, details, and lighting. Output ONLY the English prompt." },
+      { role: "user", content: `Base prompt: ${curPrompt}\nCharacter: ${charName}\nAppearance: ${charApp}` }
+    ], 0.85, 220, s.orMode);
+    box.value = content || oldVal;
+  } catch (e) { box.value = oldVal; }
+}
+
+let studioGenerationInProgress = false;
+async function executeStudioGenerate() {
+  if (studioGenerationInProgress) return;
+  const s = getSettings();
+  const rawPrompt = document.getElementById("gen-prompt").value.trim();
+  if (!rawPrompt) return alert("Tulis deskripsi gambar di kolom Prompt terlebih dahulu!");
+  studioGenerationInProgress = true;
+  const generateButton = document.querySelector('.sticky-footer-2 button[onclick="executeStudioGenerate()"]');
+  if (generateButton) { generateButton.disabled = true; generateButton.textContent = "⏳ Mengantre..."; }
+  if (!seedLocked) document.getElementById("gen-seed").value = Math.floor(100000000 + Math.random() * 900000000);
+  const activeSeed = document.getElementById("gen-seed").value || "1212499711";
+  const styleSuffix = IMAGE_STYLES[currentStyleIdx].suffix;
+  const modelCfg = MODEL_MAP[selectedGenModelKey] || MODEL_MAP.auto;
+
+  const prog = document.getElementById("gen-progress-box");
+  prog.style.display = "block";
+  prog.innerText = "Mengirim permintaan ke server AI Horde...";
+
+  const payload = {
+    prompt: `${rawPrompt}${styleSuffix} ### lowres, bad anatomy, bad hands, text, error, missing fingers, cropped, worst quality, low quality, blurry`,
+    params: { sampler_name: "k_euler_a", cfg_scale: 7, width: modelCfg.w, height: modelCfg.h, steps: 24, seed: String(activeSeed), n: 1 },
+    nsfw: false, censor_nsfw: true, r2: true
+  };
+  if (modelCfg.models.length > 0) payload.models = modelCfg.models;
+  if (studioImg2ImgBase64 && studioImg2ImgBase64.includes(",")) {
+    payload.source_image = studioImg2ImgBase64.split(",")[1];
+    payload.source_processing = "img2img";
+    payload.params.denoising_strength = parseFloat(document.getElementById("gen-strength").value || "0.55");
+  }
+  
+  try {
+    const reqData = await submitHordeAsync(payload, s.hordeKey);
+    if (!reqData.id) throw new Error(reqData.message || "Gagal masuk antrean");
+
+    let done = false, tries = 0;
+    while (!done && tries < 120) {
+      tries++;
+      await new Promise(r => setTimeout(r, 5000));
+      const stRes = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/status/${reqData.id}`, {}, 20000);
+      let st = {};
+      try { st = await stRes.json(); } catch (_) { throw new Error(`Respons status AI Horde bukan JSON (HTTP ${stRes.status}).`); }
+      if (!stRes.ok) throw new Error(st.message || `Gagal memeriksa antrean AI Horde (HTTP ${stRes.status}).`);
+      if (st.faulted) throw new Error("Render gagal di server.");
+      if (st.done && st.generations && st.generations.length > 0) {
+        done = true;
+        const safeUrl = await urlToCompressedDataUrl(st.generations[0].img);
+        const newItem = { id: genId(), url: safeUrl, prompt: rawPrompt, seed: activeSeed, createdAt: Date.now() };
+        await dbPut("genHistory", newItem);
+        selectedStudioItemId = newItem.id;
+        await loadStudioHistoryStrip();
+        prog.style.display = "none";
+        return;
+      } else {
+        prog.innerText = `Generating... (Antrean: ${st.queue_position || 0}, estimasi ~${st.wait_time || 15} dtk)`;
+      }
+    }
+    throw new Error("AI Horde belum selesai setelah 10 menit. Permintaan mungkin masih diproses server; coba periksa koneksi dan ulangi nanti.");
+  } catch (err) {
+    prog.style.display = "none";
+    addSystemLog("error", "AI Horde Studio", err.message);
+    alert("Gagal generate: " + err.message);
+  } finally {
+    studioGenerationInProgress = false;
+    if (generateButton) { generateButton.disabled = false; generateButton.textContent = "✨ Generate Image"; }
+  }
+}
+
+async function saveSelectedStudioImage() {
+  const item = studioHistory.find(x => x.id === selectedStudioItemId);
+  if (!item) return alert("Pilih atau generate gambar terlebih dahulu!");
+
+  if (studioMode === "avatar") {
+    const sq = await normalizeImageSrcToJpegBase64(item.url, 384, 384);
+    setEditorAvatarPreview(sq || item.url);
+    if (!document.getElementById("ed-char-appearance").value.trim()) document.getElementById("ed-char-appearance").value = item.prompt;
+    closeImageStudio();
+  } else if (studioMode === "profileAvatar") {
+    const sq = await normalizeImageSrcToJpegBase64(item.url, 320, 320);
+    setProfileAvatarPreview(sq || item.url);
+    closeImageStudio();
+  } else if (studioMode === "chat" && activeSessionId) {
+    const sess = await dbGet("sessions", activeSessionId);
+    if (!sess) return closeImageStudio();
+    const c = !sess.isGroup ? await dbGet("characters", sess.charId) : null;
+    sess.messages.push({
+      id: genId(), role: "assistant", senderName: c ? c.name : sess.title,
+      content: "*Mengirimkan foto*", imageStatus: "done", imageUrl: item.url, imagePrompt: item.prompt, time: getTimeNow()
+    });
+    sess.updatedAt = Date.now();
+    await dbPut("sessions", sess);
+    await openSession(activeSessionId);
+  } else {
+    downloadThumb(item.id);
+  }
+}
+// ==================== LOREBOOKS & RULEBOOKS ====================
+async function renderLorebooksList() {
+  const list = document.getElementById("lorebook-list");
+  const lores = await dbGetAll("lorebooks");
+  list.innerHTML = lores.length ? "" : `<div style="padding:30px; text-align:center; color:var(--text-sub);">Belum ada Lorebook. Tekan <b>+</b> untuk membuat.</div>`;
+  lores.forEach(l => {
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.addEventListener("click", () => openLoreEditor(l.id));
+    div.innerHTML = `<div class="avatar">📖</div><div class="list-info"><div class="list-name">${escapeHtml(l.name)}</div><div class="list-preview">${(l.entries || []).length} entri • ${escapeHtml(l.description || "")}</div></div>`;
+    list.appendChild(div);
+  });
+}
+
+async function openLoreEditor(loreId = null) {
+  toggleDrawer(false);
+  document.getElementById("ed-lore-id").value = loreId || "";
+  document.getElementById("lore-ed-title").innerText = loreId ? "Edit Lorebook" : "Create Lorebook";
+  document.getElementById("ed-lore-delete").style.display = loreId ? "block" : "none";
+  const container = document.getElementById("lore-entries-container");
+  container.innerHTML = "";
+  if (loreId) {
+    const l = await dbGet("lorebooks", loreId);
+    if (l) {
+      document.getElementById("ed-lore-name").value = l.name;
+      document.getElementById("ed-lore-desc").value = l.description || "";
+      (l.entries || []).forEach(ent => addLoreEntryRow(ent.keywords, ent.content));
+    }
+  } else {
+    document.getElementById("ed-lore-name").value = "";
+    document.getElementById("ed-lore-desc").value = "";
+    addLoreEntryRow("", "");
+  }
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-lore-editor").classList.add("active");
+}
+
+function addLoreEntryRow(keywords = "", content = "") {
+  const container = document.getElementById("lore-entries-container");
+  const card = document.createElement("div");
+  card.className = "card-box lore-entry-row";
+  card.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span style="font-size:12px; color:var(--text-sub);">Entri Kata Kunci</span>
+      <button type="button" class="act-icon">✕</button>
+    </div>
+    <input type="text" class="le-key" placeholder="Keywords (pisahkan koma: penthouse, lantai 40)">
+    <textarea class="le-val" style="min-height:65px;" placeholder="Informasi yang diingat AI saat keyword muncul..."></textarea>
+  `;
+  card.querySelector(".act-icon").addEventListener("click", () => card.remove());
+  card.querySelector(".le-key").value = keywords;
+  card.querySelector(".le-val").value = content;
+  container.appendChild(card);
+}
+
+async function saveLorebook() {
+  const id = document.getElementById("ed-lore-id").value || "lore_" + Date.now();
+  const name = document.getElementById("ed-lore-name").value.trim();
+  if (!name) return alert("Nama Lorebook wajib diisi!");
+  const entries = [];
+  document.querySelectorAll(".lore-entry-row").forEach(row => {
+    const k = row.querySelector(".le-key").value.trim();
+    const v = row.querySelector(".le-val").value.trim();
+    if (k && v) entries.push({ keywords: k, content: v });
+  });
+  await dbPut("lorebooks", { id, name, description: document.getElementById("ed-lore-desc").value.trim(), entries });
+  navTo("view-lorebooks");
+}
+
+async function deleteLorebook() { const id = document.getElementById("ed-lore-id").value; if (id && confirm("Hapus Lorebook ini?")) { await dbDelete("lorebooks", id); navTo("view-lorebooks"); } }
+
+async function renderRulebooksList() {
+  const list = document.getElementById("rulebook-list");
+  const rules = await dbGetAll("rulebooks");
+  list.innerHTML = rules.length ? "" : `<div style="padding:30px; text-align:center; color:var(--text-sub);">Belum ada Rulebook. Tekan <b>+</b> untuk membuat.</div>`;
+  rules.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.addEventListener("click", () => openRuleEditor(r.id));
+    div.innerHTML = `<div class="avatar">📜</div><div class="list-info"><div class="list-name">${escapeHtml(r.name)}</div><div class="list-preview">${escapeHtml(r.description || r.rules || "")}</div></div>`;
+    list.appendChild(div);
+  });
+}
+
+async function openRuleEditor(ruleId = null) {
+  toggleDrawer(false);
+  document.getElementById("ed-rule-id").value = ruleId || "";
+  document.getElementById("rule-ed-title").innerText = ruleId ? "Edit Rulebook" : "Create Rulebook";
+  document.getElementById("ed-rule-delete").style.display = ruleId ? "block" : "none";
+  if (ruleId) {
+    const r = await dbGet("rulebooks", ruleId);
+    if (r) {
+      document.getElementById("ed-rule-name").value = r.name;
+      document.getElementById("ed-rule-desc").value = r.description || "";
+      document.getElementById("ed-rule-content").value = r.rules || "";
+    }
+  } else {
+    document.getElementById("ed-rule-name").value = "";
+    document.getElementById("ed-rule-desc").value = "";
+    document.getElementById("ed-rule-content").value = "";
+  }
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-rule-editor").classList.add("active");
+}
+
+async function saveRulebook() {
+  const id = document.getElementById("ed-rule-id").value || "rule_" + Date.now();
+  const name = document.getElementById("ed-rule-name").value.trim();
+  if (!name) return alert("Nama Rulebook wajib diisi!");
+  await dbPut("rulebooks", { id, name, description: document.getElementById("ed-rule-desc").value.trim(), rules: document.getElementById("ed-rule-content").value.trim() });
+  navTo("view-rulebooks");
+}
+
+async function deleteLorebook() { const id = document.getElementById("ed-lore-id").value; if (id && confirm("Hapus Lorebook ini?")) { await dbDelete("lorebooks", id); navTo("view-lorebooks"); } }
+
+async function renderRulebooksList() {
+  const list = document.getElementById("rulebook-list");
+  const rules = await dbGetAll("rulebooks");
+  list.innerHTML = rules.length ? "" : `<div style="padding:30px; text-align:center; color:var(--text-sub);">Belum ada Rulebook. Tekan <b>+</b> untuk membuat.</div>`;
+  rules.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.addEventListener("click", () => openRuleEditor(r.id));
+    div.innerHTML = `<div class="avatar">📜</div><div class="list-info"><div class="list-name">${escapeHtml(r.name)}</div><div class="list-preview">${escapeHtml(r.description || r.rules || "")}</div></div>`;
+    list.appendChild(div);
+  });
+}
+
+async function openRuleEditor(ruleId = null) {
+  toggleDrawer(false);
+  document.getElementById("ed-rule-id").value = ruleId || "";
+  document.getElementById("rule-ed-title").innerText = ruleId ? "Edit Rulebook" : "Create Rulebook";
+  document.getElementById("ed-rule-delete").style.display = ruleId ? "block" : "none";
+  if (ruleId) {
+    const r = await dbGet("rulebooks", ruleId);
+    if (r) {
+      document.getElementById("ed-rule-name").value = r.name;
+      document.getElementById("ed-rule-desc").value = r.description || "";
+      document.getElementById("ed-rule-content").value = r.rules || "";
+    }
+  } else {
+    document.getElementById("ed-rule-name").value = "";
+    document.getElementById("ed-rule-desc").value = "";
+    document.getElementById("ed-rule-content").value = "";
+  }
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-rule-editor").classList.add("active");
+}
+
+async function saveRulebook() {
+  const id = document.getElementById("ed-rule-id").value || "rule_" + Date.now();
+  const name = document.getElementById("ed-rule-name").value.trim();
+  if (!name) return alert("Nama Rulebook wajib diisi!");
+  await dbPut("rulebooks", { id, name, description: document.getElementById("ed-rule-desc").value.trim(), rules: document.getElementById("ed-rule-content").value.trim() });
+  navTo("view-rulebooks");
+}
+
+async function deleteRulebook() { const id = document.getElementById("ed-rule-id").value; if (id && confirm("Hapus Rulebook ini?")) { await dbDelete("rulebooks", id); navTo("view-rulebooks"); } }
+
+// ==================== PERSONAS (WITH CLONE) & GROUPS ====================
+async function renderPersonasList() {
+  const list = document.getElementById("personas-list");
+  const personas = (await dbGetAll("personas")).filter(p => p.id !== "per_main_profile");
+  const activeId = getSettings().activePersonaId;
+  list.innerHTML = personas.length ? "" : `<div style="padding:30px; text-align:center; color:var(--text-sub);">Belum ada Persona tambahan. Tekan <b>Clone Profile</b> di atas atau <b>+</b> untuk membuat peran baru.</div>`;
+  personas.forEach(p => {
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.innerHTML = `
+      ${p.avatar ? `<img class="avatar" src="${escapeHtml(safeImageSrc(p.avatar))}">` : `<div class="avatar">🎭</div>`}
+      <div class="list-info">
+        <div class="list-name">${escapeHtml(p.name)} ${p.id === activeId ? "✅" : ""}</div>
+        <div class="list-preview">${escapeHtml(p.description || "")}</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn-secondary btn-clone-per" style="padding:6px 9px;" title="Clone Persona">📋</button>
+        <button type="button" class="btn-secondary btn-edit-per" style="padding:6px 9px;" title="Edit">✏️</button>
+      </div>
+    `;
+    div.querySelector(".list-info").addEventListener("click", () => setActivePersona(p.id));
+    div.querySelector(".btn-clone-per").addEventListener("click", (e) => { e.stopPropagation(); clonePersonaById(p.id); });
+    div.querySelector(".btn-edit-per").addEventListener("click", (e) => { e.stopPropagation(); openPersonaEditor(p.id); });
+    list.appendChild(div);
+  });
+}
+
+function setActivePersona(id) { safeSetStorage("active_persona_id", id); renderPersonasList(); }
+
+async function clonePersonaById(pid) {
+  const orig = await dbGet("personas", pid);
+  if (!orig) return;
+  const newId = "per_" + Date.now();
+  await dbPut("personas", {
+    id: newId,
+    name: `${orig.chatName || orig.name} (Clone)`,
+    chatName: orig.chatName || orig.name,
+    avatar: orig.avatar || "",
+    description: orig.description || ""
+  });
+  openPersonaEditor(newId);
+}
+
+async function openPersonaEditor(id = null) {
+  toggleDrawer(false);
+  document.getElementById("ed-persona-id").value = id || "";
+  document.getElementById("ed-persona-delete").style.display = id ? "block" : "none";
+  if (id) {
+    const p = await dbGet("personas", id);
+    if (p) {
+      document.getElementById("ed-persona-name").value = p.name;
+      document.getElementById("ed-persona-desc").value = p.description || "";
+      setPersonaAvatarPreview(p.avatar || "");
+    }
+  } else {
+    document.getElementById("ed-persona-name").value = "";
+    document.getElementById("ed-persona-desc").value = "";
+    setPersonaAvatarPreview("");
+  }
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-persona-editor").classList.add("active");
+}
+
+function setPersonaAvatarPreview(dataUrl) {
+  document.getElementById("ed-persona-avatar").value = dataUrl || "";
+  const box = document.getElementById("ed-persona-avatar-box");
+  const img = document.getElementById("ed-persona-avatar-prev");
+  if (dataUrl) { img.src = dataUrl; box.style.display = "flex"; }
+  else { box.style.display = "none"; }
+}
+
+function handlePersonaAvatarUpload(e) {
+  const file = e.target.files[0];
+  if (file) resizeFileToDataUrl(file, 320, 320, (dataUrl) => setPersonaAvatarPreview(dataUrl));
+  e.target.value = "";
+}
+
+async function savePersona() {
+  const id = document.getElementById("ed-persona-id").value || "per_" + Date.now();
+  const name = document.getElementById("ed-persona-name").value.trim();
+  if (!name) return alert("Nama Persona wajib diisi!");
+  const cleanChatName = name.replace(/\s*\(Clone\)|\s*\(Main Profile\)/gi, "").trim() || name;
+  await dbPut("personas", {
+    id, name, chatName: cleanChatName,
+    avatar: document.getElementById("ed-persona-avatar").value,
+    description: document.getElementById("ed-persona-desc").value.trim()
+  });
+  safeSetStorage("active_persona_id", id);
+  navTo("view-personas");
+}
+
+async function deletePersona() {
+  const id = document.getElementById("ed-persona-id").value;
+  if (id && confirm("Hapus Persona ini?")) {
+    await dbDelete("personas", id);
+    if (getSettings().activePersonaId === id) safeSetStorage("active_persona_id", "");
+    navTo("view-personas");
+  }
+}
+
+async function renderGroupsList() {
+  const list = document.getElementById("groups-list");
+  const groups = await dbGetAll("groups");
+  list.innerHTML = groups.length ? "" : `<div style="padding:30px; text-align:center; color:var(--text-sub);">Belum ada Group Chat. Tekan <b>+</b> untuk membuat grup.</div>`;
+  groups.forEach(g => {
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.innerHTML = `
+      <div class="avatar">👥</div>
+      <div class="list-info">
+        <div class="list-name">${escapeHtml(g.name)}</div>
+        <div class="list-preview">${(g.memberIds || []).length} karakter</div>
+      </div>
+      <button type="button" class="act-icon" title="Hapus Grup">🗑️</button>
+    `;
+    div.querySelector(".list-info").addEventListener("click", () => startOrResumeGroupChat(g.id));
+    div.querySelector("button").addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (confirm(`Hapus grup "${g.name}"?`)) { await dbDelete("groups", g.id); renderGroupsList(); }
+    });
+    list.appendChild(div);
+  });
+}
+
+async function openGroupCreator() {
+  const chars = (await dbGetAll("characters")).filter(c => c.allowInGroups !== false);
+  if (chars.length < 2) return alert("Buat minimal 2 chatbot terlebih dahulu.");
+  const box = document.getElementById("grp-members-list");
+  box.innerHTML = chars.map(c => `<label class="chk-row"><input type="checkbox" class="grp-mem-chk" value="${escapeHtml(c.id)}"> <span>${escapeHtml(c.name)}</span></label>`).join("");
+  document.getElementById("grp-name").value = "";
+  document.getElementById("modal-group-create").classList.add("active");
+}
+
+async function saveGroupChat() {
+  const name = document.getElementById("grp-name").value.trim();
+  const memberIds = Array.from(document.querySelectorAll(".grp-mem-chk:checked")).map(e => e.value);
+  if (!name || memberIds.length < 2) return alert("Isi nama grup dan pilih minimal 2 karakter!");
+  const id = "grp_" + Date.now();
+  await dbPut("groups", { id, name, memberIds });
+  closeModal("modal-group-create");
+  await startOrResumeGroupChat(id);
+}
+
+// ==================== CHAT SESSIONS & IN-CHAT MENU ACTIONS ====================
+async function resolveUserIdentity(sessionPersonaId) {
+  const prof = getUserProfile();
+  const pid = sessionPersonaId || getSettings().activePersonaId;
+  const personaObj = (pid && pid !== "per_main_profile") ? await dbGet("personas", pid) : null;
+  if (personaObj) {
+    return {
+      name: personaObj.chatName || personaObj.name,
+      description: personaObj.description || prof.highlights
+    };
+  }
+  return { name: prof.name, description: prof.highlights };
+}
+
+async function startOrResumeCharChat(charId) {
+  const allSessions = await dbGetAll("sessions");
+  const charSessions = allSessions.filter(s => s.charId === charId && !s.isGroup).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (charSessions.length > 0) await openSession(charSessions[0].id);
+  else await createNewCharSession(charId);
+}
+
+async function createNewCharSession(charId) {
+  const c = await dbGet("characters", charId);
+  if (!c) return navTo("view-home");
+  const s = getSettings();
+  const pid = s.activePersonaId || "";
+  const userIdent = await resolveUserIdentity(pid);
+  const cleanGreeting = (c.greeting || "").replace(/\{\{user\}\}/gi, userIdent.name).replace(/\{\{char\}\}/gi, c.name);
+
+  const id = "sess_" + Date.now();
+  const sess = {
+    id, charId, isGroup: false, title: `${c.name} - Chat`, updatedAt: Date.now(),
+    rulebookId: c.rulebookId || "", personaId: pid, memory: "",
+    messages: cleanGreeting ? [{ id: genId(), role: "assistant", senderName: c.name, content: cleanGreeting, time: getTimeNow() }] : []
+  };
+  await dbPut("sessions", sess);
+  await openSession(id);
+}
+
+async function startOrResumeGroupChat(groupId) {
+  const allSessions = await dbGetAll("sessions");
+  const grpSessions = allSessions.filter(s => s.groupId === groupId && s.isGroup).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (grpSessions.length > 0) await openSession(grpSessions[0].id);
+  else {
+    const g = await dbGet("groups", groupId);
+    if (!g) return navTo("view-groups");
+    const id = "sess_" + Date.now();
+    const sess = {
+      id, groupId, isGroup: true, title: g.name, updatedAt: Date.now(), rulebookId: "",
+      personaId: getSettings().activePersonaId || "", memory: "",
+      messages: [{ id: genId(), role: "assistant", senderName: g.name, content: `*Grup ${g.name} dimulai.*`, time: getTimeNow() }]
+    };
+    await dbPut("sessions", sess);
+    await openSession(id);
+  }
+}
+
+async function openSession(sessionId) {
+  const sess = await dbGet("sessions", sessionId);
+  if (!sess) return navTo("view-home");
+  activeSessionId = sessionId;
+  currentSession = sess;
+  isSending = false;
+  document.getElementById("chat-send-btn").disabled = false;
+  removeMode = false;
+  selectedMsgIds.clear();
+  document.getElementById("bulk-delete-bar").classList.remove("active");
+
+  const av = document.getElementById("chat-avatar");
+  if (sess.isGroup) {
+    const g = await dbGet("groups", sess.groupId);
+    document.getElementById("chat-name").innerText = sess.title || (g ? g.name : "Group Chat");
+    document.getElementById("chat-sub-handle").innerText = g ? `${(g.memberIds || []).length} members` : "Group";
+    av.style.display = "none";
+  } else {
+    const c = await dbGet("characters", sess.charId);
+    document.getElementById("chat-name").innerText = c ? c.name : (sess.title || "Chatbot");
+    document.getElementById("chat-sub-handle").innerText = c ? (c.handle || "@chatbot") : "Archived";
+    if (c && safeImageSrc(c.avatar)) { av.src = safeImageSrc(c.avatar); av.style.display = "block"; }
+    else { av.style.display = "none"; }
+  }
+
+  const uIdent = await resolveUserIdentity(sess.personaId);
+  document.getElementById("dd-persona-sub").innerText = `Active: ${uIdent.name}`;
+  document.getElementById("dd-rulebook-label").innerText = sess.rulebookId ? "Remove / Change Rulebook" : "Attach Rulebook";
+
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.getElementById("view-chat").classList.add("active");
+  renderChatMessages();
+}
+
+function toggleChatDropdown(e) { e.stopPropagation(); document.getElementById("chat-dropdown").classList.toggle("active"); }
+function closeChatDropdown() { document.getElementById("chat-dropdown").classList.remove("active"); }
+
+async function menuStartNewChat() {
+  closeChatDropdown();
+  if (!currentSession) return;
+  if (currentSession.isGroup) {
+    const g = await dbGet("groups", currentSession.groupId);
+    if (!g) return;
+    const id = "sess_" + Date.now();
+    await dbPut("sessions", { id, groupId: g.id, isGroup: true, title: `${g.name} (Baru)`, updatedAt: Date.now(), rulebookId: "", personaId: currentSession.personaId, memory: "", messages: [] });
+    await openSession(id);
+  } else {
+    await createNewCharSession(currentSession.charId);
+  }
+}
+
+async function menuViewSavedChats() {
+  closeChatDropdown();
+  if (!currentSession) return;
+  const all = await dbGetAll("sessions");
+  const related = all.filter(s => currentSession.isGroup ? s.groupId === currentSession.groupId : s.charId === currentSession.charId).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const box = document.getElementById("saved-chats-list");
+  box.innerHTML = "";
+  related.forEach(s => {
+    const row = document.createElement("div");
+    row.className = "chk-row";
+    row.style.justifyContent = "space-between";
+    row.innerHTML = `
+      <div class="sc-open" style="flex:1; cursor:pointer;">
+        <b>${escapeHtml(s.title)}</b> ${s.id === activeSessionId ? "✅" : ""}<br><span class="hint">${(s.messages || []).length} pesan</span>
+      </div>
+      ${related.length > 1 ? `<button type="button" class="act-icon sc-del">🗑️</button>` : ""}
+    `;
+    row.querySelector(".sc-open").addEventListener("click", () => { closeModal("modal-saved-chats"); openSession(s.id); });
+    const delBtn = row.querySelector(".sc-del");
+    if (delBtn) delBtn.addEventListener("click", () => deleteSavedSession(s.id));
+    box.appendChild(row);
+  });
+  document.getElementById("modal-saved-chats").classList.add("active");
+}
+
+async function deleteSavedSession(id) {
+  await dbDelete("sessions", id);
+  if (id === activeSessionId) {
+    const wasGroup = !!currentSession?.isGroup;
+    const fallbackId = wasGroup ? currentSession.groupId : currentSession?.charId;
+    closeModal("modal-saved-chats");
+    activeSessionId = null; currentSession = null;
+    if (wasGroup && fallbackId) await startOrResumeGroupChat(fallbackId);
+    else if (fallbackId) await startOrResumeCharChat(fallbackId);
+    else navTo("view-home");
+  } else menuViewSavedChats();
+}
+
+function menuToggleRemoveMode() {
+  closeChatDropdown();
+  if (!currentSession) return;
+  removeMode = true;
+  selectedMsgIds.clear();
+  document.getElementById("bulk-count").innerText = "0 pesan dipilih";
+  document.getElementById("bulk-delete-bar").classList.add("active");
+  renderChatMessages();
+}
+function exitRemoveMode() { removeMode = false; selectedMsgIds.clear(); document.getElementById("bulk-delete-bar").classList.remove("active"); renderChatMessages(); }
+async function confirmBulkDelete() {
+  if (!currentSession) return;
+  if (selectedMsgIds.size === 0) return exitRemoveMode();
+  currentSession.messages = currentSession.messages.filter(m => !selectedMsgIds.has(m.id));
+  await dbPut("sessions", currentSession);
+  exitRemoveMode();
+}
+
+async function menuChangePersona() {
+  closeChatDropdown();
+  if (!currentSession) return;
+  const prof = getUserProfile();
+  const personas = (await dbGetAll("personas")).filter(p => p.id !== "per_main_profile");
+  const box = document.getElementById("select-persona-list");
+  box.innerHTML = "";
+
+  const mainRow = document.createElement("div");
+  mainRow.className = "chk-row";
+  mainRow.style.justifyContent = "space-between";
+  mainRow.innerHTML = `
+    <div class="sp-pick" style="flex:1; cursor:pointer;">
+      <b>👤 ${escapeHtml(prof.name)} (Main Profile)</b> ${!currentSession.personaId ? "✅" : ""}
+      <br><span class="hint">${escapeHtml((prof.highlights || "").slice(0, 65))}...</span>
+    </div>
+    <button type="button" class="btn-secondary sp-clone" style="padding:5px 8px; font-size:12px;">📋 Clone</button>
+  `;
+  mainRow.querySelector(".sp-pick").addEventListener("click", () => applySessionPersona(""));
+  mainRow.querySelector(".sp-clone").addEventListener("click", () => { closeModal("modal-select-persona"); cloneProfileToNewPersona(); });
+  box.appendChild(mainRow);
+
+  personas.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "chk-row";
+    row.style.justifyContent = "space-between";
+    row.innerHTML = `
+      <div class="sp-pick" style="flex:1; cursor:pointer;">
+        <b>🎭 ${escapeHtml(p.name)}</b> ${currentSession.personaId === p.id ? "✅" : ""}
+        <br><span class="hint">${escapeHtml((p.description || "").slice(0, 65))}...</span>
+      </div>
+      <button type="button" class="btn-secondary sp-clone" style="padding:5px 8px; font-size:12px;">📋 Clone</button>
+    `;
+    row.querySelector(".sp-pick").addEventListener("click", () => applySessionPersona(p.id));
+    row.querySelector(".sp-clone").addEventListener("click", () => { closeModal("modal-select-persona"); clonePersonaById(p.id); });
+    box.appendChild(row);
+  });
+
+  document.getElementById("modal-select-persona").classList.add("active");
+}
+
+async function applySessionPersona(pid) {
+  if (!currentSession) return;
+  currentSession.personaId = pid;
+  safeSetStorage("active_persona_id", pid);
+  await dbPut("sessions", currentSession);
+  const uIdent = await resolveUserIdentity(pid);
+  document.getElementById("dd-persona-sub").innerText = `Active: ${uIdent.name}`;
+  closeModal("modal-select-persona");
+}
+
+async function menuCloneConversation() {
+  closeChatDropdown();
+  if (!currentSession) return;
+  const cloned = JSON.parse(JSON.stringify(currentSession));
+  cloned.id = "sess_" + Date.now();
+  cloned.title = (cloned.title || "Chat") + " (Clone)";
+  cloned.updatedAt = Date.now();
+  await dbPut("sessions", cloned);
+  await openSession(cloned.id);
+  alert("Percakapan berhasil di-clone!");
+}
+
+async function menuChangeTitle() {
+  closeChatDropdown();
+  if (!currentSession) return;
+  const newTitle = prompt("Masukkan judul baru untuk sesi chat ini:", currentSession.title || "");
+  if (newTitle && newTitle.trim()) { currentSession.title = newTitle.trim(); await dbPut("sessions", currentSession); alert("Judul diperbarui!"); }
+}
+
+async function menuRulebookToggle() {
+  closeChatDropdown();
+  if (!currentSession) return;
+  const rules = await dbGetAll("rulebooks");
+  const box = document.getElementById("select-rulebook-list");
+  box.innerHTML = "";
+  
+  const noneBtn = document.createElement("button");
+  noneBtn.type = "button";
+  noneBtn.className = "btn-secondary";
+  noneBtn.style.textAlign = "left";
+  noneBtn.innerHTML = `🚫 Lepas Rulebook ${!currentSession.rulebookId ? "✅" : ""}`;
+  noneBtn.addEventListener("click", () => applySessionRulebook(""));
+  box.appendChild(noneBtn);
+
+  rules.forEach(r => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-secondary";
+    btn.style.textAlign = "left";
+    btn.innerHTML = `<b>📜 ${escapeHtml(r.name)}</b> ${currentSession.rulebookId === r.id ? "✅" : ""}<br><span class="hint">${escapeHtml(r.description || "")}</span>`;
+    btn.addEventListener("click", () => applySessionRulebook(r.id));
+    box.appendChild(btn);
+  });
+  document.getElementById("modal-select-rulebook").classList.add("active");
+}
+
+async function applySessionRulebook(rid) {
+  if (!currentSession) return;
+  currentSession.rulebookId = rid;
+  document.getElementById("dd-rulebook-label").innerText = rid ? "Remove / Change Rulebook" : "Attach Rulebook";
+  await dbPut("sessions", currentSession);
+  closeModal("modal-select-rulebook");
+}
+function menuEditCurrentChatbot() { closeChatDropdown(); if (currentSession && !currentSession.isGroup) openCharEditor(currentSession.charId); }
+function menuOpenImageStudio() { closeChatDropdown(); openImageStudio("chat", null, ""); }
+function menuSetVoice() { closeChatDropdown(); navTo("view-voices"); }
+
+function menuChatAppearance() {
+  closeChatDropdown();
+  document.getElementById("app-user-color").value = localStorage.getItem("app_user_color") || "#005c4b";
+  document.getElementById("app-ai-color").value = localStorage.getItem("app_ai_color") || "#202c33";
+  document.getElementById("app-bg-color").value = localStorage.getItem("app_bg_color") || "#0b141a";
+  document.getElementById("app-font-size").value = localStorage.getItem("app_font_size") || "14.5";
+  document.getElementById("modal-appearance").classList.add("active");
+}
+
+function saveChatAppearance() {
+  safeSetStorage("app_user_color", document.getElementById("app-user-color").value);
+  safeSetStorage("app_ai_color", document.getElementById("app-ai-color").value);
+  safeSetStorage("app_bg_color", document.getElementById("app-bg-color").value);
+  safeSetStorage("app_font_size", document.getElementById("app-font-size").value);
+  applySavedAppearance();
+  closeModal("modal-appearance");
+}
+
+function menuGenerationSettings() { closeChatDropdown(); navTo("view-settings"); }
+function openChatMemoryModal() {
+  if (!currentSession) return;
+  document.getElementById("chat-memory-input").value = currentSession.memory || "";
+  document.getElementById("modal-memory").classList.add("active");
+}
+async function saveChatMemory() {
+  if (!currentSession) return;
+  currentSession.memory = document.getElementById("chat-memory-input").value.trim();
+  await dbPut("sessions", currentSession);
+  closeModal("modal-memory");
+}
+
+// ==================== RENDER MESSAGES & CHAT INTERACTION ====================
+function renderChatMessages() {
+  const box = document.getElementById("chat-messages");
+  if (!box || !currentSession) return;
+  box.innerHTML = "";
+  const msgs = currentSession.messages || [];
+  const blurImg = getUserProfile().blurExplicit;
+
+  msgs.forEach((m, idx) => {
+    const row = document.createElement("div");
+    row.className = `msg-row ${m.role === "user" ? "user" : "ai"}`;
+
+    if (removeMode) {
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.className = "msg-chk";
+      chk.checked = selectedMsgIds.has(m.id);
+      chk.onchange = () => {
+        if (chk.checked) selectedMsgIds.add(m.id);
+        else selectedMsgIds.delete(m.id);
+        document.getElementById("bulk-count").innerText = `${selectedMsgIds.size} pesan dipilih`;
+      };
+      row.appendChild(chk);
+    }
+
+    const bubble = document.createElement("div");
+    bubble.className = `msg ${m.role === "user" ? "user" : "ai"}`;
+
+    const imgMatch = (m.content || "").match(/\[IMAGE:\s*([\s\S]*?)(?:\]|$)/i);
+    const cleanText = (m.content || "").replace(/\[IMAGE:\s*[\s\S]*?(?:\]|$)/gi, "").trim();
+
+    let html = "";
+    if (m.role === "assistant" && (currentSession.isGroup || m.senderName)) {
+      html += `<div class="msg-sender">${escapeHtml(m.senderName || "")}</div>`;
+    }
+    html += formatRoleplayText(cleanText);
+
+    if (m.imageStatus === "loading") {
+      html += `<div class="img-status">📸 ${escapeHtml(m.imageQueueText || "Sedang memotret / PAP...")}</div>`;
+    } else if (m.imageUrl) {
+      html += `<div class="chat-img-wrap"><img class="chat-img ${blurImg ? "blurred" : ""}" src="${escapeHtml(safeImageSrc(m.imageUrl))}" onclick="handleChatImgClick(this, ${idx})"></div>`;
+    } else if (imgMatch || m.imageStatus === "error") {
+      html += `<div style="margin-top:6px;"><button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11.5px;" onclick="retryMessageImage(${idx})">📸 Ulangi Foto</button></div>`;
+    }
+
+    html += `<div class="msg-meta"><span>${escapeHtml(m.time || "")}</span>${m.role === "user" ? '<span style="color:#53bdeb;">✓✓</span>' : ""}</div>`;
+
+    html += `<div class="msg-actions">
+      ${m.role === "assistant" && idx === msgs.length - 1 ? `<button type="button" class="act-icon" onclick="regenerateLastReply()" title="Regenerate">↻</button>` : ""}
+      ${m.role === "assistant" && idx === msgs.length - 1 ? `<button type="button" class="act-icon" onclick="continueLastReply()" title="Continue">💬+</button>` : ""}
+      ${m.imageUrl ? `<button type="button" class="act-icon" onclick="sendChatImgToStudio(${idx})" title="Regenerate Image">✨</button>` : ""}
+      <button type="button" class="act-icon" onclick="openEditMsgModal(${idx})" title="Edit">✏️</button>
+      ${m.role === "assistant" ? `<button type="button" class="act-icon" onclick="speakText(${idx})" title="Voice">🔊</button>` : ""}
+    </div>`;
+
+    bubble.innerHTML = html;
+    row.appendChild(bubble);
+    box.appendChild(row);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function handleChatImgClick(imgEl, idx) {
+  if (imgEl.classList.contains("blurred")) { imgEl.classList.remove("blurred"); return; }
+  viewFullImgByIndex(idx);
+}
+
+function openEditMsgModal(idx) {
+  if (!currentSession || !currentSession.messages[idx]) return;
+  editingMsgIndex = idx;
+  document.getElementById("edit-msg-textarea").value = currentSession.messages[idx].content;
+  document.getElementById("modal-edit-msg").classList.add("active");
+}
+async function saveEditedMessage() {
+  if (editingMsgIndex === null || !currentSession) return;
+  const val = document.getElementById("edit-msg-textarea").value.trim();
+  if (!val) return;
+  currentSession.messages[editingMsgIndex].content = val;
+  await dbPut("sessions", currentSession);
+  closeModal("modal-edit-msg");
+  renderChatMessages();
+}
+
+async function sendMessage(customText = null) {
+  if (isSending || !currentSession) return;
+  const input = document.getElementById("msg-input");
+  const text = customText !== null ? customText : input.value.trim();
+  if (!text) return;
+  if (customText === null) { input.value = ""; input.style.height = "auto"; }
+
+  currentSession.messages.push({ id: genId(), role: "user", content: text, time: getTimeNow() });
+  currentSession.updatedAt = Date.now();
+  const saved = await dbPut("sessions", currentSession);
+  if (!saved) { currentSession.messages.pop(); input.value = text; return alert("Pesan belum tersimpan. Periksa ruang penyimpanan perangkat lalu coba lagi."); }
+  renderChatMessages();
+  await fetchAiReply(false);
+}
+
+function requestManualPap() { sendMessage("*tersenyum* Kirim PAP foto kamu sekarang dong."); }
+
+async function regenerateLastReply() {
+  if (isSending || !currentSession) return;
+  if (!getSettings().orKey) return alert("Masukkan OpenRouter API Key terlebih dahulu. Balasan lama tetap dipertahankan.");
+  const sessionId = activeSessionId;
+  const sess = await dbGet("sessions", sessionId);
+  if (!sess || !sess.messages?.length || sess.messages[sess.messages.length - 1].role !== "assistant") return;
+  const previous = sess.messages.pop();
+  if (!await dbPut("sessions", sess)) return alert("Balasan lama tidak dapat diperbarui karena penyimpanan gagal.");
+  if (activeSessionId === sessionId) { currentSession = sess; renderChatMessages(); }
+  await fetchAiReply(false, { sessionId, previousReply: previous });
+}
+
+async function continueLastReply() { if (!isSending && currentSession) await fetchAiReply(true); }
+
+async function suggestUserReply() {
+  if (!currentSession) return;
+  const s = getSettings();
+  if (!s.orKey) return alert("Masukkan OpenRouter API Key di Pengaturan terlebih dahulu!");
+  const input = document.getElementById("msg-input");
+  input.placeholder = "Membuat saran balasan...";
+  try {
+    const sug = await callOpenRouterWithFallback(s.orKey, s.orModel, [
+      { role: "system", content: "Tulis 1 balasan singkat, santai, dan natural dari sudut pandang User untuk melanjutkan obrolan berikut." },
+      ...currentSession.messages.slice(-6).map(m => ({ role: m.role, content: m.content }))
+    ], 0.85, 130, s.orMode);
+    if (sug) { input.value = sug; autoResize(input); }
+  } catch (e) { alert("Gagal membuat saran: " + e.message); }
+  finally { input.placeholder = "Message..."; }
+}
+
+async function callOpenRouterWithFallback(apiKey, primaryModel, messages, temperature, maxTokens, mode = "manual") {
+  const selectedModel = mode === "auto" ? "openrouter/free" : (primaryModel || "openrouter/free");
+  const tryRequest = async (modelId) => {
+    const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://localhost",
+        "X-Title": "WazzappSpicy"
+      },
+      body: JSON.stringify({ model: modelId, messages, temperature, max_tokens: maxTokens })
+    }, 45000);
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      const errMsg = data?.error?.message || `HTTP ${res.status}`;
+      const err = new Error(errMsg);
+      err.status = res.status;
+      throw err;
+    }
+    const raw = data?.choices?.[0]?.message?.content || "";
+    return raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  };
+
+  try {
+    return await tryRequest(selectedModel);
+  } catch (err) {
+    addSystemLog("warn", "OpenRouter", `Model (${selectedModel}) gagal (${err.message}).`);
+    if (selectedModel !== "openrouter/free" && [404, 408, 429, 500, 502, 503, 504].includes(err.status)) {
+      addSystemLog("info", "OpenRouter", "Mencoba router model gratis sebagai fallback.");
+      return await tryRequest("openrouter/free");
+    }
+    throw err;
+  }
+}
+
+async function fetchAiReply(isContinue = false, options = {}) {
+  const targetSessionId = options.sessionId || activeSessionId;
+  const sessionSnapshot = await dbGet("sessions", targetSessionId);
+  if (!sessionSnapshot) return;
+  const s = getSettings();
+  const prof = getUserProfile();
+  if (!s.orKey) return alert("Masukkan OpenRouter API Key di menu ☰ -&gt; Generation &amp; API Settings!");
+
+  isSending = true;
+  document.getElementById("chat-send-btn").disabled = true;
+  const subEl = document.getElementById("chat-sub-handle");
+  const prevSub = subEl.innerText;
+  if (activeSessionId === targetSessionId) subEl.innerText = "typing...";
+
+  try {
+    const userIdent = await resolveUserIdentity(sessionSnapshot.personaId);
+    const ruleObj = sessionSnapshot.rulebookId ? await dbGet("rulebooks", sessionSnapshot.rulebookId) : null;
+
+    let charContext = "", responderName = "", responderAppearance = "", loreIds = [];
+    if (sessionSnapshot.isGroup) {
+      const g = await dbGet("groups", sessionSnapshot.groupId);
+      const members = [];
+      for (const mid of (g ? g.memberIds : [])) {
+        const m = await dbGet("characters", mid);
+        if (m) { members.push(m); loreIds.push(...(m.lorebookIds || [])); }
+      }
+      if (members.length === 0) throw new Error("Semua anggota grup ini telah dihapus.");
+      const chosen = members[Math.floor(Math.random() * members.length)];
+      responderName = chosen.name;
+      responderAppearance = chosen.appearance || "";
+      charContext = `[GROUP CHAT: ${g.name}]\nMembers:\n` + members.map(m => `- ${m.name} (${m.title || ""}): ${m.personality}`).join("\n") + `\nRespond specifically as ${responderName}.`;
+    } else {
+      const c = await dbGet("characters", sessionSnapshot.charId);
+      if (!c) throw new Error("Karakter untuk obrolan ini sudah dihapus.");
+      responderName = c.name;
+      responderAppearance = c.appearance || "";
+      loreIds = c.lorebookIds || [];
+      charContext = `[CHARACTER PROFILE]\nName: ${c.name}\nTitle: ${c.title || ""}\nPersonality: ${c.personality}\nScenario: ${c.scenario}\n${c.example ? `[EXAMPLE DIALOGUES]\n${c.example}\n` : ""}`;
+    }
+
+    let activeLore = "";
+    const recentText = sessionSnapshot.messages.slice(-4).map(m => m.content.toLowerCase()).join(" ");
+    for (const lid of [...new Set(loreIds)]) {
+      const lb = await dbGet("lorebooks", lid);
+      if (lb && lb.entries) {
+        lb.entries.forEach(ent => {
+          const keys = String(ent.keywords || "").split(",").map(k => k.trim().toLowerCase()).filter(Boolean);
+          if (keys.some(k => recentText.includes(k))) activeLore += `- ${ent.content}\n`;
+        });
+      }
+    }
+
+    const replaceVars = (str) => (str || "").replace(/\{\{user\}\}/gi, userIdent.name).replace(/\{\{char\}\}/gi, responderName);
+    const langInstruction = `Preferred Chat Language: ${prof.chatLang}. Write all dialogue and narration naturally in ${prof.chatLang}.`;
+    const fullSystem = replaceVars(`${s.sysPrompt}\n${langInstruction}\n\n${ruleObj ? `[ACTIVE RULEBOOK: ${ruleObj.name}]\n${ruleObj.rules}\n` : ""}${charContext}\n${activeLore ? `[LOREBOOK]\n${activeLore}\n` : ""}${sessionSnapshot.memory ? `[PINNED MEMORY]\n${sessionSnapshot.memory}\n` : ""}[USER PERSONA]\nName: ${userIdent.name}\nHighlights & Background: ${userIdent.description}`);
+
+    const apiMsgs = [
+      { role: "system", content: fullSystem },
+      ...sessionSnapshot.messages.slice(-22).map(m => ({ role: m.role, content: replaceVars(m.content) }))
+    ];
+    if (isContinue) apiMsgs.push({ role: "user", content: "(Lanjutkan narasi dan dialogmu sebelumnya secara alami tanpa mengulang kalimat yang sudah ditulis)" });
+
+    const reply = await callOpenRouterWithFallback(s.orKey, s.orModel, apiMsgs, s.temp, s.maxTokens, s.orMode);
+    if (!reply) throw new Error("Balasan kosong dari AI.");
+
+    const sessLatest = await dbGet("sessions", targetSessionId);
+    if (!sessLatest) return;
+
+    if (isContinue && sessLatest.messages.length > 0 && sessLatest.messages[sessLatest.messages.length - 1].role === "assistant") {
+      sessLatest.messages[sessLatest.messages.length - 1].content += "\n" + reply;
+      sessLatest.updatedAt = Date.now();
+      if (!await dbPut("sessions", sessLatest)) throw new Error("Gagal menyimpan kelanjutan balasan ke penyimpanan lokal.");
+      if (activeSessionId === targetSessionId) { currentSession = sessLatest; renderChatMessages(); }
+    } else {
+      const msgId = genId();
+      const msgObj = { id: msgId, role: "assistant", senderName: responderName, content: reply, time: getTimeNow() };
+      const imgMatch = reply.match(/\[IMAGE:\s*([\s\S]*?)(?:\]|$)/i);
+      if (imgMatch && imgMatch[1].trim()) { msgObj.imageStatus = "loading"; msgObj.imagePrompt = imgMatch[1].trim(); }
+      sessLatest.messages.push(msgObj);
+      sessLatest.updatedAt = Date.now();
+      if (!await dbPut("sessions", sessLatest)) throw new Error("Gagal menyimpan balasan AI ke penyimpanan lokal.");
+      if (activeSessionId === targetSessionId) { currentSession = sessLatest; renderChatMessages(); }
+      if (imgMatch && imgMatch[1].trim()) generateHordeForSession(targetSessionId, msgId, imgMatch[1].trim(), responderAppearance);
+    }
+  } catch (err) {
+    if (options.previousReply) {
+      const restore = await dbGet("sessions", targetSessionId);
+      if (restore && !restore.messages.some(m => m.id === options.previousReply.id)) {
+        restore.messages.push(options.previousReply);
+        await dbPut("sessions", restore);
+        if (activeSessionId === targetSessionId) { currentSession = restore; renderChatMessages(); }
+      }
+    }
+    addSystemLog("error", "Chat AI", err.message);
+    alert("Error AI: " + err.message);
+  } finally {
+    isSending = false;
+    document.getElementById("chat-send-btn").disabled = false;
+    if (activeSessionId === targetSessionId) subEl.innerText = prevSub;
+  }
+}
+
+// ==================== AI HORDE PAP GENERATION ====================
+async function generateHordeForSession(sessionId, msgId, scenePrompt, appearance = "") {
+  const s = getSettings();
+  const fullPrompt = `${appearance ? appearance + ", " : ""}${scenePrompt}, masterpiece, best quality, photorealistic, detailed`;
+
+  const updateMsg = async (patch) => {
+    const sess = await dbGet("sessions", sessionId);
+    if (!sess) return;
+    const idx = sess.messages.findIndex(m => m.id === msgId);
+    if (idx === -1) return;
+    Object.assign(sess.messages[idx], patch);
+    await dbPut("sessions", sess);
+    if (activeSessionId === sessionId) { currentSession = sess; renderChatMessages(); }
+  };
+
+  await updateMsg({ imageStatus: "loading", imageQueueText: "Menghubungkan ke server foto..." });
+
+  const payload = {
+    prompt: `${fullPrompt} ### lowres, bad anatomy, bad hands, text, error, missing fingers, cropped, worst quality, low quality, blurry`,
+    params: { sampler_name: "k_euler_a", cfg_scale: 7, width: 512, height: 640, steps: 22, n: 1 },
+    nsfw: false, censor_nsfw: true, r2: true
+  };
+
+  try {
+    const reqData = await submitHordeAsync(payload, s.hordeKey);
+    if (!reqData.id) throw new Error(reqData.message || "Gagal masuk antrean");
+
+    let done = false, tries = 0;
+    while (!done && tries < 120) {
+      tries++;
+      await new Promise(r => setTimeout(r, 5000));
+      const stRes = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/status/${reqData.id}`, {}, 20000);
+      let st = {};
+      try { st = await stRes.json(); } catch (_) { throw new Error(`Respons status AI Horde bukan JSON (HTTP ${stRes.status}).`); }
+      if (!stRes.ok) throw new Error(st.message || `Gagal memeriksa antrean AI Horde (HTTP ${stRes.status}).`);
+      if (st.faulted) throw new Error("Render gagal di worker.");
+      if (st.done && st.generations && st.generations.length > 0) {
+        done = true;
+        const safeUrl = await urlToCompressedDataUrl(st.generations[0].img);
+        await updateMsg({ imageStatus: "done", imageUrl: safeUrl });
+        return;
+      } else {
+        await updateMsg({ imageQueueText: `Memotret... (Antrean: ${st.queue_position || 0}, ~${st.wait_time || 15} dtk)` });
+      }
+    }
+    throw new Error("AI Horde belum selesai setelah 10 menit. Permintaan mungkin masih diproses server; coba periksa koneksi dan ulangi nanti.");
+  } catch (e) {
+    addSystemLog("error", "AI Horde PAP", e.message);
+    await updateMsg({ imageStatus: "error" });
+  }
+}
+
+async function retryMessageImage(idx) {
+  if (!currentSession || !currentSession.messages[idx]) return;
+  const m = currentSession.messages[idx];
+  const c = !currentSession.isGroup ? await dbGet("characters", currentSession.charId) : null;
+  generateHordeForSession(activeSessionId, m.id, m.imagePrompt || "cute selfie", c ? c.appearance : "");
+}
+
+function triggerChatImgUpload() { document.getElementById("chat-img-upload").click(); }
+function handleChatImgUpload(e) { const file = e.target.files[0]; if (file) resizeFileToDataUrl(file, 512, 640, (dataUrl) => openImageStudio("chat", dataUrl, "same pose and composition, photorealistic, masterpiece")); e.target.value = ""; }
+function sendChatImgToStudio(idx) { const m = currentSession?.messages?.[idx]; if (m && m.imageUrl) openImageStudio("chat", m.imageUrl, m.imagePrompt || "photorealistic portrait"); }
+function viewFullImgByIndex(idx) { const m = currentSession?.messages?.[idx]; if (m && m.imageUrl) { document.getElementById("fullimg-src").src = m.imageUrl; document.getElementById("modal-fullimg").classList.add("active"); } }
+
+// ==================== TTS VOICE SETTINGS ====================
+function loadVoicesUI() {
+  const sel = document.getElementById("voice-select");
+  const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+  sel.innerHTML = `<option value="">Default Bahasa Indonesia / Sistem</option>` + voices.map((v, i) => `<option value="${i}">${escapeHtml(v.name)} (${v.lang})</option>`).join("");
+  sel.value = localStorage.getItem("tts_voice_idx") || "";
+  document.getElementById("voice-pitch").value = localStorage.getItem("tts_pitch") || "1.1";
+  document.getElementById("voice-rate").value = localStorage.getItem("tts_rate") || "1.0";
+}
+
+function saveVoiceSettings() {
+  safeSetStorage("tts_voice_idx", document.getElementById("voice-select").value);
+  safeSetStorage("tts_pitch", document.getElementById("voice-pitch").value);
+  safeSetStorage("tts_rate", document.getElementById("voice-rate").value);
+  alert("Pengaturan suara tersimpan!");
+}
+
+function testTtsVoice() { saveVoiceSettings(); speakRawText("Halo sayang, suara aku sudah cocok belum buat nemenin kamu ngobrol?"); }
+
+async function speakText(idx) {
+  const m = currentSession?.messages?.[idx];
+  if (!m) return;
+  const clean = m.content.replace(/\[IMAGE:[\s\S]*?(?:\]|$)/gi, "").replace(/\*.*?\*/g, "").trim();
+  let p = parseFloat(localStorage.getItem("tts_pitch") || "1.1");
+  let r = parseFloat(localStorage.getItem("tts_rate") || "1.0");
+  if (!currentSession.isGroup && currentSession.charId) {
+    const c = await dbGet("characters", currentSession.charId);
+    if (c) {
+      if (c.voicePitch) p = parseFloat(c.voicePitch);
+      if (c.voiceRate) r = parseFloat(c.voiceRate);
+    }
+  }
+  speakRawText(clean, p, r);
+}
+
+function speakRawText(text, customPitch = null, customRate = null) {
+  if (!window.speechSynthesis) {
+    addSystemLog("warn", "TTS Voice", "Perangkat WebView tidak mendukung speechSynthesis.");
+    return alert("Browser/WebView tidak mendukung TTS.");
+  }
+  if (!text) return;
+  window.speechSynthesis.cancel();
+  const pitch = customPitch !== null ? customPitch : parseFloat(localStorage.getItem("tts_pitch") || "1.1");
+  const rate = customRate !== null ? customRate : parseFloat(localStorage.getItem("tts_rate") || "1.0");
+  const vIdx = localStorage.getItem("tts_voice_idx");
+  const voices = window.speechSynthesis.getVoices();
+
+  const chunks = text.match(/[^.!?]+[.!?]*/g) || [text];
+  chunks.forEach(chunk => {
+    const trimmed = chunk.trim();
+    if (!trimmed) return;
+    const u = new SpeechSynthesisUtterance(trimmed);
+    u.lang = "id-ID";
+    u.pitch = pitch;
+    u.rate = rate;
+    if (vIdx !== "" && voices[parseInt(vIdx)]) u.voice = voices[parseInt(vIdx)];
+    window.speechSynthesis.speak(u);
+  });
+}
+
+// ==================== SETTINGS, CACHE CLEANUP & BACKUP ====================
+function loadSettingsUI() {
+  const s = getSettings();
+  document.getElementById("cfg-or-key").value = s.orKey;
+  document.getElementById("cfg-or-model").value = s.orModel;
+  document.getElementById("cfg-or-mode").value = s.orMode;
+  document.getElementById("cfg-manual-model-group").style.display = s.orMode === "manual" ? "block" : "none";
+  document.getElementById("cfg-or-mode").onchange = (e) => { document.getElementById("cfg-manual-model-group").style.display = e.target.value === "manual" ? "block" : "none"; };
+  document.getElementById("cfg-temp").value = s.temp;
+  document.getElementById("cfg-max-tokens").value = s.maxTokens;
+  document.getElementById("cfg-sysprompt").value = s.sysPrompt;
+  document.getElementById("cfg-horde-key").value = s.hordeKey;
+}
+
+function saveSettings() {
+  safeSetStorage("cfg_or_key", document.getElementById("cfg-or-key").value.trim());
+  safeSetStorage("cfg_or_mode", document.getElementById("cfg-or-mode").value === "manual" ? "manual" : "auto");
+  safeSetStorage("cfg_or_model", document.getElementById("cfg-or-model").value.trim() || "google/gemma-4-26b-a4b-it:free");
+  safeSetStorage("cfg_temp", document.getElementById("cfg-temp").value);
+  safeSetStorage("cfg_max_tokens", document.getElementById("cfg-max-tokens").value);
+  safeSetStorage("cfg_sysprompt", document.getElementById("cfg-sysprompt").value);
+  safeSetStorage("cfg_horde_key", document.getElementById("cfg-horde-key").value.trim() || "0000000000");
+  addSystemLog("info", "Settings", "Pengaturan API & Generasi diperbarui.");
+  alert("Settings saved!");
+  navTo("view-home");
+}
+
+async function pruneOldChatImages() {
+  if (!confirm("Hapus foto-foto PAP lama di riwayat chat (menyisakan 3 foto terbaru per sesi) agar RAM tetap ringan? Teks percakapan tidak akan terhapus.")) return;
+  const sessions = await dbGetAll("sessions");
+  let removed = 0;
+  for (const s of sessions) {
+    let imgCount = 0;
+    for (let i = (s.messages || []).length - 1; i >= 0; i--) {
+      if (s.messages[i].imageUrl) {
+        imgCount++;
+        if (imgCount > 3) {
+          delete s.messages[i].imageUrl;
+          s.messages[i].imageStatus = "archived";
+          removed++;
+        }
+      }
+    }
+    await dbPut("sessions", s);
+  }
+  if (currentSession) currentSession = await dbGet("sessions", currentSession.id);
+  addSystemLog("info", "Maintenance", `Berhasil membersihkan ${removed} cache foto lama dari riwayat chat.`);
+  alert(`Selesai! ${removed} foto lama dibersihkan untuk menghemat RAM.`);
+}
+
+async function exportAllData() {
+  try {
+    const backup = {
+      version: 9,
+      profile: getUserProfile(),
+      characters: await dbGetAll("characters"),
+      lorebooks: await dbGetAll("lorebooks"),
+      rulebooks: await dbGetAll("rulebooks"),
+      personas: await dbGetAll("personas"),
+      sessions: await dbGetAll("sessions"),
+      groups: await dbGetAll("groups"),
+      genHistory: await dbGetAll("genHistory")
+    };
+    const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `wazzapp_spicy_backup_${Date.now()}.json`;
+    a.click();
+    addSystemLog("info", "Backup", "Export backup berhasil.");
+  } catch (e) {
+    addSystemLog("error", "Backup", "Gagal export: " + e.message);
+    alert("Gagal membuat file backup: " + e.message);
+  }
+}
+
+function importAllData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.profile) {
+        safeSetStorage("prof_username", data.profile.username || "odiaugust");
+        safeSetStorage("prof_name", data.profile.name || "Odi");
+        safeSetStorage("prof_avatar", data.profile.avatar || "");
+        safeSetStorage("prof_highlights", data.profile.highlights || "");
+      }
+      for (const store of ["characters", "lorebooks", "rulebooks", "personas", "sessions", "groups", "genHistory"]) {
+        if (data[store] !== undefined) {
+          if (!Array.isArray(data[store])) throw new Error(`Bagian ${store} harus berupa array.`);
+          for (const item of data[store]) {
+            if (!item || typeof item !== "object" || !item.id) throw new Error(`Data ${store} tidak valid: ID item tidak ditemukan.`);
+            if (!await dbPut(store, item)) throw new Error(`Gagal menyimpan data ${store}.`);
+          }
+        }
+      }
+      refreshTopProfileAvatars();
+      addSystemLog("info", "Backup", "Import backup berhasil dipulihkan.");
+      alert("Backup berhasil dipulihkan!");
+      navTo("view-home");
+    } catch (err) {
+      addSystemLog("error", "Backup", "Import gagal: " + err.message);
+      alert("File backup tidak valid.");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+}
+
+// ==================== UTILITIES ====================
+const genId = () => "id_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+const getTimeNow = () => { const d = new Date(); return d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0"); };
+const escapeHtml = (str) => (str || "").replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+const safeImageSrc = (value) => {
+  const src = String(value || "").trim();
+  if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(src)) return src;
+  if (/^(?:https?:|blob:)/i.test(src)) { try { const u = new URL(src, location.href); return ["http:", "https:", "blob:"].includes(u.protocol) ? src : ""; } catch (_) { return ""; } }
+  return "";
+};
+const formatRoleplayText = (str) => escapeHtml(str).replace(/\*(.*?)\*/g, "<em>*$1*</em>").replace(/\n/g, "<br>");
+
+function resizeFileToDataUrl(file, maxW, maxH, cb) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const canvas = document.createElement("canvas");
+    const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+    canvas.width = Math.max(1, Math.round(img.width * ratio));
+    canvas.height = Math.max(1, Math.round(img.height * ratio));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    cb(canvas.toDataURL("image/jpeg", 0.82));
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    addSystemLog("error", "Image Upload", "File gambar gagal dimuat atau rusak.");
+    alert("Gagal membaca file gambar tersebut.");
+  };
+  img.src = url;
+}
+
+function normalizeImageSrcToJpegBase64(src, w, h) {
+  return new Promise(res => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        res(c.toDataURL("image/jpeg", 0.82));
+      } catch (e) { res(src.startsWith("data:") ? src : null); }
+    };
+    img.onerror = () => res(src.startsWith("data:") ? src : null);
+    img.src = src;
+  });
+}
+
+async function urlToCompressedDataUrl(url) {
+  try {
+    const res = await fetchWithTimeout(url, {}, 12000);
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+    return await new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        const c = document.createElement("canvas");
+        const ratio = Math.min(512 / img.width, 640 / img.height, 1);
+        c.width = Math.round(img.width * ratio);
+        c.height = Math.round(img.height * ratio);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(objUrl); resolve(url); };
+      img.src = objUrl;
+    });
+  } catch (e) {
+    addSystemLog("warn", "Image Cache", "Gagal kompres gambar CDN, memakai URL langsung.");
+    return url;
+  }
+}
+
+if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = () => {};
+applySavedAppearance();
+updateLogBadge();
+initDB().then(() => renderHomeList()).catch(err => {
+  // Jangan membuat database baru atau mengosongkan data secara otomatis saat database lama gagal dibuka.
+  addSystemLog("error", "Startup", "Aplikasi dibuka tanpa akses database. Data lama tidak dihapus. " + describeError(err));
+  const home = document.getElementById("view-home");
+  if (home) {
+    const notice = document.createElement("div");
+    notice.style.cssText = "margin:12px;padding:14px;border:1px solid #ef4444;border-radius:12px;background:#2a1717;color:#fff;line-height:1.5;";
+    notice.innerHTML = "<strong>Penyimpanan belum bisa dibuka.</strong><br>Jangan hapus data browser atau database. Buka Wazzapp dari alamat HTTPS yang sama, bukan dari pratinjau file content://, lalu muat ulang halaman.";
+    home.prepend(notice);
+  }
+});
+</script>
+</body>
+</html>
