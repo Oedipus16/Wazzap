@@ -321,6 +321,22 @@
     width: 100%; max-width: 440px; padding: 16px; display: flex; flex-direction: column; gap: 12px; max-height: 88dvh; overflow-y: auto;
   }
 </style>
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  .icon-btn,.act-icon,.sparkle-sq-btn,.lock-btn { display:inline-flex; align-items:center; justify-content:center; border-radius:999px; transition:background .16s ease,color .16s ease,transform .16s ease; }
+  .icon-btn { width:40px; height:40px; padding:0; font-size:0; }
+  .icon-btn svg,.drawer-item svg,.dd-icon svg,.act-icon svg,.sparkle-sq-btn svg,.btn-secondary svg,.btn-primary svg { width:19px;height:19px;stroke-width:1.8; }
+  .drawer-item-left { gap:12px; }
+  .drawer-item-left svg { width:20px;height:20px;color:var(--text-sub);stroke-width:1.8; }
+  .log-toolbar { display:flex; gap:8px; flex-wrap:wrap; padding:10px 14px; background:var(--bg-panel); border-bottom:1px solid var(--border); }
+  .log-entry { border:1px solid var(--border); border-left:3px solid #64748b; background:#151a1f; }
+  .log-entry.error { border-left-color:#ef4444; }
+  .log-entry.warn { border-left-color:#f59e0b; }
+  .log-entry.info { border-left-color:#00a884; }
+  .log-meta { color:var(--text-sub); font-size:11px; white-space:pre-wrap; }
+  .log-entry details { margin-top:4px; color:var(--text-sub); font-size:11px; }
+  .log-entry summary { cursor:pointer; }
+</style>
 </head>
 <body>
 
@@ -330,11 +346,11 @@
   <div class="drawer-brand">💬 WAZZAPP</div>
 
   <div class="drawer-section">
-    <button class="drawer-item" onclick="navTo('view-home')"><span class="drawer-item-left">🏠 Home</span></button>
-    <button class="drawer-item" onclick="navTo('view-chats')"><span class="drawer-item-left">💬 Chats</span></button>
-    <button class="drawer-item" onclick="navTo('view-lorebooks')"><span class="drawer-item-left">📖 Lorebooks</span><span class="badge badge-new">New</span></button>
-    <button class="drawer-item" onclick="navTo('view-rulebooks')"><span class="drawer-item-left">📜 Rulebooks</span><span class="badge badge-beta">Beta</span></button>
-    <button class="drawer-item" onclick="openImageStudio('standalone')"><span class="drawer-item-left">✨ Generate / Regenerate Image</span></button>
+    <button class="drawer-item" onclick="navTo('view-home')"><span class="drawer-item-left"><i data-lucide="house"></i> Home</span></button>
+    <button class="drawer-item" onclick="navTo('view-chats')"><span class="drawer-item-left"><i data-lucide="messages-square"></i> Chats</span></button>
+    <button class="drawer-item" onclick="navTo('view-lorebooks')"><span class="drawer-item-left"><i data-lucide="book-open"></i> Lorebooks</span><span class="badge badge-new">New</span></button>
+    <button class="drawer-item" onclick="navTo('view-rulebooks')"><span class="drawer-item-left"><i data-lucide="scroll-text"></i> Rulebooks</span><span class="badge badge-beta">Beta</span></button>
+    <button class="drawer-item" onclick="openImageStudio('standalone')"><span class="drawer-item-left"><i data-lucide="image-plus"></i> Generate / Regenerate Image</span></button>
   </div>
 
   <div class="drawer-section">
@@ -946,7 +962,7 @@
           <span class="model-card-name">Anime V2</span>
         </div>
         <div class="model-card" data-model="pony" onclick="selectGenModel(this)">
-          <div class="model-icon-box" style="background:linear-gradient(135deg,#be123c,#881337);">NSFW<br><span style="font-size:10px;">XL</span></div>
+          <div class="model-icon-box" style="background:linear-gradient(135deg,#be123c,#881337);">PONY<br><span style="font-size:10px;">XL</span></div>
           <span class="model-card-name">Pony XL</span>
         </div>
       </div>
@@ -1123,10 +1139,16 @@
       <div class="form-group"><label>Temperature (0.1 - 1.5)</label><input type="number" step="0.1" id="cfg-temp" value="0.9"></div>
       <div class="form-group"><label>Max Tokens</label><input type="number" step="50" id="cfg-max-tokens" value="600"></div>
     </div>
-    <div class="form-group"><label>Base System Prompt (Uncensored &amp; Auto-PAP)</label><textarea id="cfg-sysprompt" style="min-height:120px;"></textarea></div>
+    <div class="form-group"><label>Base System Prompt (Safe Chat &amp; Auto-Photo)</label><textarea id="cfg-sysprompt" style="min-height:120px;"></textarea></div>
 
     <hr style="border-color:var(--border);">
-    <div class="form-group"><label>2. AI Horde API Key (Avatar, PAP &amp; Image Studio NSFW)</label><input type="text" id="cfg-horde-key" value="0000000000"></div>
+    <div class="form-group"><label>2. Provider gambar</label>
+      <select id="cfg-image-provider"><option value="horde">AI Horde (publik, antrean bervariasi)</option><option value="worker">Cloudflare Worker / endpoint milik sendiri</option></select>
+      <span class="hint">Auto fallback tidak bisa menjamin kuota gratis tanpa batas. Worker URL harus berupa endpoint milikmu sendiri yang menerima JSON {prompt,width,height,model} dan mengembalikan {imageUrl} atau {imageBase64}.</span>
+    </div>
+    <div class="form-group"><label>Cloudflare Worker / Image API URL</label><input type="url" id="cfg-image-endpoint" placeholder="https://image-api.example.workers.dev"><span class="hint">Jangan tempel token rahasia di URL publik. Simpan kredensial provider di environment secret pada Worker.</span></div>
+    <div class="form-group"><label>Model ID untuk endpoint</label><input type="text" id="cfg-image-model" placeholder="black-forest-labs/flux-1-schnell"></div>
+    <div class="form-group"><label>AI Horde API Key (opsional)</label><input type="password" id="cfg-horde-key" value="0000000000"></div>
     <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
 
     <hr style="border-color:var(--border);">
@@ -1155,13 +1177,12 @@
       <button class="btn-danger" style="padding:6px 10px; font-size:12px;" onclick="clearSystemLogs()">Clear</button>
     </div>
   </div>
-  <div style="padding:10px 14px; background:var(--bg-panel); border-bottom:1px solid var(--border); display:flex; gap:8px; align-items:center;">
-    <select id="log-filter" onchange="renderSystemLogs()" style="padding:8px 10px; font-size:13px;">
-      <option value="all">Semua Log (Info, Warn, Error)</option>
-      <option value="error">Hanya Error (Kerusakan)</option>
-      <option value="warn">Warning &amp; Fallback</option>
+  <div class="log-toolbar">
+    <select id="log-filter" onchange="renderSystemLogs()" style="padding:8px 10px; font-size:13px; flex:1; min-width:145px;">
+      <option value="all">Semua level</option><option value="error">Error</option><option value="warn">Warning</option><option value="info">Info</option>
     </select>
-    <button class="btn-secondary" style="padding:8px 12px; font-size:13px; flex-shrink:0;" onclick="runSelfDiagnostic()">🩺 Tes Sistem</button>
+    <input id="log-search" type="search" placeholder="Cari sumber / pesan..." oninput="renderSystemLogs()" style="padding:8px 10px; font-size:13px; flex:1; min-width:130px;">
+    <button class="btn-secondary" style="padding:8px 12px; font-size:13px;" onclick="runSelfDiagnostic()"><i data-lucide="stethoscope"></i> Tes Sistem</button>
   </div>
   <div id="system-logs-list" class="scroll-form" style="gap:10px; padding-top:12px;"></div>
 </div>
@@ -1268,17 +1289,15 @@ function getSystemLogs() {
   catch (e) { return []; }
 }
 
-function addSystemLog(level, source, message) {
+function addSystemLog(level, source, message, meta = {}) {
   try {
     const logs = getSystemLogs();
     const now = new Date();
-    const ts = `${now.toLocaleDateString("id-ID")} ${now.toTimeString().slice(0, 8)}`;
-    logs.unshift({ id: Date.now() + "_" + Math.random().toString(36).slice(2, 5), ts, level, source, message: String(message) });
-    if (logs.length > MAX_LOGS) logs.length = MAX_LOGS;
-    localStorage.setItem(SYS_LOGS_KEY, JSON.stringify(logs));
-    updateLogBadge();
+    const entry = { id: Date.now() + "_" + Math.random().toString(36).slice(2, 7), ts: now.toLocaleString("id-ID", {hour12:false}), iso: now.toISOString(), level: ["error","warn","info"].includes(level) ? level : "info", source: String(source || "App"), message: String(message ?? ""), meta: meta && typeof meta === "object" ? meta : {detail:String(meta)} };
+    logs.unshift(entry); if (logs.length > MAX_LOGS) logs.length = MAX_LOGS;
+    localStorage.setItem(SYS_LOGS_KEY, JSON.stringify(logs)); updateLogBadge();
     if (document.getElementById("view-logs")?.classList.contains("active")) renderSystemLogs();
-  } catch (e) {}
+  } catch (e) { console.warn("Wazzapp log write failed", e); }
 }
 
 function updateLogBadge() {
@@ -1296,27 +1315,18 @@ function updateLogBadge() {
 }
 
 function renderSystemLogs() {
-  const box = document.getElementById("system-logs-list");
-  if (!box) return;
+  const box = document.getElementById("system-logs-list"); if (!box) return;
   const filter = document.getElementById("log-filter")?.value || "all";
+  const query = (document.getElementById("log-search")?.value || "").trim().toLowerCase();
   let logs = getSystemLogs();
-  if (filter === "error") logs = logs.filter(l => l.level === "error");
-  if (filter === "warn") logs = logs.filter(l => l.level === "warn" || l.level === "error");
-
-  if (logs.length === 0) {
-    box.innerHTML = `<div style="padding:30px; text-align:center; color:var(--text-sub);">Tidak ada catatan log untuk filter ini. Sistem berjalan normal.</div>`;
-    return;
-  }
-
-  box.innerHTML = logs.map(l => `
-    <div class="log-entry ${l.level}">
-      <div class="log-head">
-        <span><b>[${l.level.toUpperCase()}]</b> ${escapeHtml(l.source)}</span>
-        <span>${escapeHtml(l.ts)}</span>
-      </div>
-      <div class="log-body">${escapeHtml(l.message)}</div>
-    </div>
-  `).join("");
+  if (filter !== "all") logs = logs.filter(l => l.level === filter);
+  if (query) logs = logs.filter(l => `${l.source} ${l.message} ${JSON.stringify(l.meta || {})}`.toLowerCase().includes(query));
+  if (!logs.length) { box.innerHTML = `<div style="padding:30px;text-align:center;color:var(--text-sub);">Tidak ada log yang cocok.</div>`; return; }
+  box.innerHTML = logs.map(l => {
+    const meta = l.meta && Object.keys(l.meta).length ? `<details><summary>Detail teknis</summary><div class="log-meta">${escapeHtml(JSON.stringify(l.meta,null,2))}</div></details>` : "";
+    return `<div class="log-entry ${escapeHtml(l.level)}"><div class="log-head"><span><b>[${escapeHtml(l.level.toUpperCase())}]</b> ${escapeHtml(l.source)}</span><span>${escapeHtml(l.ts)}</span></div><div class="log-body">${escapeHtml(l.message)}</div><div class="log-meta">${escapeHtml(l.iso || "")}</div>${meta}</div>`;
+  }).join("");
+  if (window.lucide) lucide.createIcons();
 }
 
 function clearSystemLogs() {
@@ -1351,6 +1361,9 @@ async function runSelfDiagnostic() {
   });
 
   addSystemLog("info", "Database", `OK: ${chars.length} Karakter, ${sessions.length} Sesi, ${lores.length} Lorebook, ${rules.length} Rulebook, ${totalImgs} Foto tersimpan.`);
+  addSystemLog("info","Environment","Informasi runtime browser",{userAgent:navigator.userAgent,online:navigator.onLine,secureContext:window.isSecureContext,deviceMemory:navigator.deviceMemory || null,hardwareConcurrency:navigator.hardwareConcurrency || null,language:navigator.language});
+  addSystemLog("info","Image Provider",`Provider aktif: ${s.imageProvider}`,{endpointConfigured:!!s.imageEndpoint,model:s.imageModel});
+  if (s.imageProvider === "worker" && !s.imageEndpoint) addSystemLog("warn","Image Provider","Provider Worker dipilih tetapi endpoint belum diatur.");
   if (!s.orKey) addSystemLog("warn", "OpenRouter", "API Key OpenRouter belum diisi.");
   else addSystemLog("info", "OpenRouter", `API Key aktif (${s.orKey.slice(0, 8)}...), Model: ${s.orModel}`);
 
@@ -1358,8 +1371,8 @@ async function runSelfDiagnostic() {
   renderSystemLogs();
 }
 
-window.onerror = function (msg, url, lineNo, columnNo) {
-  addSystemLog("error", "JS Runtime", `${msg} (Baris ${lineNo}:${columnNo})`);
+window.onerror = function (msg, url, lineNo, columnNo, error) {
+  addSystemLog("error", "JS Runtime", `${msg} (Baris ${lineNo}:${columnNo})`,{url,lineNo,columnNo,stack:error?.stack || ""});
   return false;
 };
 
@@ -1564,6 +1577,9 @@ function getSettings() {
     maxTokens: parseInt(localStorage.getItem("cfg_max_tokens") || "600"),
     sysPrompt: localStorage.getItem("cfg_sysprompt") || DEFAULT_SYS_PROMPT,
     hordeKey: localStorage.getItem("cfg_horde_key") || "0000000000",
+    imageProvider: localStorage.getItem("cfg_image_provider") || "horde",
+    imageEndpoint: localStorage.getItem("cfg_image_endpoint") || "",
+    imageModel: localStorage.getItem("cfg_image_model") || "black-forest-labs/flux-1-schnell",
     activePersonaId: localStorage.getItem("active_persona_id") || ""
   };
 }
@@ -1649,6 +1665,7 @@ function navTo(viewId) {
   if (viewId === "view-voices") loadVoicesUI();
   if (viewId === "view-settings") loadSettingsUI();
   if (viewId === "view-logs") renderSystemLogs();
+  if (window.lucide) { try { lucide.createIcons(); } catch (_) {} }
 }
 
 function closeModal(id) { document.getElementById(id).classList.remove("active"); }
@@ -2376,6 +2393,40 @@ async function autoFillImagePrompt() {
   } catch (e) { box.value = oldVal; }
 }
 
+async function requestImageFromConfiguredProvider(prompt, width, height, modelCfg, apiKey, hordeOverrides = {}) {
+  const settings = getSettings();
+  if (settings.imageProvider === "worker") {
+    if (!settings.imageEndpoint) throw new Error("URL Cloudflare Worker / image endpoint belum diisi.");
+    let url; try { url = new URL(settings.imageEndpoint); } catch (_) { throw new Error("URL image endpoint tidak valid."); }
+    if (url.protocol !== "https:") throw new Error("Image endpoint wajib menggunakan HTTPS.");
+    const response = await fetchWithTimeout(url.href, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({prompt,width,height,model:settings.imageModel || "black-forest-labs/flux-1-schnell"})}, 90000);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || data.message || `Image endpoint HTTP ${response.status}`);
+    let image = data.imageUrl || data.image_url || data.url || "";
+    if (!image && data.imageBase64) image = `data:${data.mimeType || "image/png"};base64,${data.imageBase64}`;
+    if (!image && data.image && typeof data.image === "string") image = data.image.startsWith("data:") ? data.image : `data:image/png;base64,${data.image}`;
+    if (!image) throw new Error("Respons endpoint tidak memiliki imageUrl atau imageBase64.");
+    if (/^https?:/i.test(image)) image = await urlToCompressedDataUrl(image);
+    return image;
+  }
+  const payload = {prompt, params:{sampler_name:"k_euler_a",cfg_scale:7,width,height,steps:22,n:1}, nsfw:false,censor_nsfw:true,r2:true, ...hordeOverrides};
+  if (modelCfg?.models?.length) payload.models = modelCfg.models;
+  const reqData = await submitHordeAsync(payload, apiKey);
+  if (!reqData.id) throw new Error(reqData.message || "AI Horde gagal memasukkan permintaan ke antrean.");
+  const started = Date.now(); let lastQueue = null;
+  while (Date.now() - started < 600000) {
+    await new Promise(r => setTimeout(r, 4000));
+    const stRes = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/status/${encodeURIComponent(reqData.id)}`, {}, 20000);
+    const st = await stRes.json().catch(() => ({}));
+    if (!stRes.ok) throw new Error(st.message || `Status AI Horde HTTP ${stRes.status}`);
+    if (st.faulted) throw new Error("Worker AI Horde melaporkan render gagal (faulted).");
+    if (st.done && st.generations?.length) return await urlToCompressedDataUrl(st.generations[0].img);
+    const q = `${st.queue_position ?? "?"}/${st.wait_time ?? "?"}`;
+    if (q !== lastQueue) { lastQueue = q; addSystemLog("info","Image Queue",`Masih diproses. Posisi antrean / estimasi: ${q}`,{jobId:reqData.id,queue_position:st.queue_position,wait_time:st.wait_time,elapsed_ms:Date.now()-started}); }
+  }
+  throw new Error("Waktu tunggu AI Horde melewati 10 menit. Job mungkin masih berjalan; coba lagi nanti.");
+}
+
 let studioGenerationInProgress = false;
 async function executeStudioGenerate() {
   if (studioGenerationInProgress) return;
@@ -2394,48 +2445,29 @@ async function executeStudioGenerate() {
   prog.style.display = "block";
   prog.innerText = "Mengirim permintaan ke server AI Horde...";
 
-  const payload = {
-    prompt: `${rawPrompt}${styleSuffix} ### lowres, bad anatomy, bad hands, text, error, missing fingers, cropped, worst quality, low quality, blurry`,
-    params: { sampler_name: "k_euler_a", cfg_scale: 7, width: modelCfg.w, height: modelCfg.h, steps: 24, seed: String(activeSeed), n: 1 },
-    nsfw: false, censor_nsfw: true, r2: true
-  };
-  if (modelCfg.models.length > 0) payload.models = modelCfg.models;
-  if (studioImg2ImgBase64 && studioImg2ImgBase64.includes(",")) {
-    payload.source_image = studioImg2ImgBase64.split(",")[1];
-    payload.source_processing = "img2img";
-    payload.params.denoising_strength = parseFloat(document.getElementById("gen-strength").value || "0.55");
-  }
-  
+  const prompt = `${rawPrompt}${styleSuffix} ### lowres, bad anatomy, bad hands, text, error, missing fingers, cropped, worst quality, low quality, blurry`;
+  const width = modelCfg.w, height = modelCfg.h;
+  const startedAt = Date.now();
+  addSystemLog("info","Image Generation","Permintaan gambar dimulai",{provider:s.imageProvider,model:selectedGenModelKey,width,height,hasReference:!!studioImg2ImgBase64});
   try {
-    const reqData = await submitHordeAsync(payload, s.hordeKey);
-    if (!reqData.id) throw new Error(reqData.message || "Gagal masuk antrean");
-
-    let done = false, tries = 0;
-    while (!done && tries < 120) {
-      tries++;
-      await new Promise(r => setTimeout(r, 5000));
-      const stRes = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/status/${reqData.id}`, {}, 20000);
-      let st = {};
-      try { st = await stRes.json(); } catch (_) { throw new Error(`Respons status AI Horde bukan JSON (HTTP ${stRes.status}).`); }
-      if (!stRes.ok) throw new Error(st.message || `Gagal memeriksa antrean AI Horde (HTTP ${stRes.status}).`);
-      if (st.faulted) throw new Error("Render gagal di server.");
-      if (st.done && st.generations && st.generations.length > 0) {
-        done = true;
-        const safeUrl = await urlToCompressedDataUrl(st.generations[0].img);
-        const newItem = { id: genId(), url: safeUrl, prompt: rawPrompt, seed: activeSeed, createdAt: Date.now() };
-        await dbPut("genHistory", newItem);
-        selectedStudioItemId = newItem.id;
-        await loadStudioHistoryStrip();
-        prog.style.display = "none";
-        return;
-      } else {
-        prog.innerText = `Generating... (Antrean: ${st.queue_position || 0}, estimasi ~${st.wait_time || 15} dtk)`;
-      }
+    let safeUrl;
+    if (studioImg2ImgBase64 && s.imageProvider === "worker") {
+      addSystemLog("warn","Image Generation","Endpoint Worker sederhana tidak menerima img2img; referensi gambar diabaikan. Gunakan AI Horde untuk img2img.");
     }
-    throw new Error("AI Horde belum selesai setelah 10 menit. Permintaan mungkin masih diproses server; coba periksa koneksi dan ulangi nanti.");
+    if (s.imageProvider === "horde" && studioImg2ImgBase64 && studioImg2ImgBase64.includes(",")) {
+      const payload = {prompt,params:{sampler_name:"k_euler_a",cfg_scale:7,width,height,steps:24,seed:String(activeSeed),n:1,denoising_strength:parseFloat(document.getElementById("gen-strength").value || "0.55")},source_image:studioImg2ImgBase64.split(",")[1],source_processing:"img2img",nsfw:false,censor_nsfw:true,r2:true};
+      if (modelCfg.models.length) payload.models=modelCfg.models;
+      safeUrl = await requestImageFromConfiguredProvider(prompt,width,height,{models:modelCfg.models},s.hordeKey,{params:payload.params,source_image:payload.source_image,source_processing:payload.source_processing});
+    } else {
+      safeUrl = await requestImageFromConfiguredProvider(prompt,width,height,modelCfg,s.hordeKey);
+    }
+    const newItem = {id:genId(),url:safeUrl,prompt:rawPrompt,seed:activeSeed,createdAt:Date.now()};
+    await dbPut("genHistory",newItem); selectedStudioItemId=newItem.id; await loadStudioHistoryStrip();
+    addSystemLog("info","Image Generation","Gambar berhasil dibuat dan disimpan",{provider:s.imageProvider,duration_ms:Date.now()-startedAt,model:s.imageModel || selectedGenModelKey});
+    prog.style.display="none";
   } catch (err) {
     prog.style.display = "none";
-    addSystemLog("error", "AI Horde Studio", err.message);
+    addSystemLog("error", "Image Studio", err.message,{name:err.name,stack:err.stack,provider:s.imageProvider,model:selectedGenModelKey,endpoint:s.imageProvider === "worker" ? s.imageEndpoint : "AI Horde",duration_ms:Date.now()-startedAt});
     alert("Gagal generate: " + err.message);
   } finally {
     studioGenerationInProgress = false;
@@ -3295,8 +3327,10 @@ async function fetchAiReply(isContinue = false, options = {}) {
     }
 
     const replaceVars = (str) => (str || "").replace(/\{\{user\}\}/gi, userIdent.name).replace(/\{\{char\}\}/gi, responderName);
-    const langInstruction = `Preferred Chat Language: ${prof.chatLang}. Write all dialogue and narration naturally in ${prof.chatLang}.`;
-    const fullSystem = replaceVars(`${s.sysPrompt}\n${langInstruction}\n\n${ruleObj ? `[ACTIVE RULEBOOK: ${ruleObj.name}]\n${ruleObj.rules}\n` : ""}${charContext}\n${activeLore ? `[LOREBOOK]\n${activeLore}\n` : ""}${sessionSnapshot.memory ? `[PINNED MEMORY]\n${sessionSnapshot.memory}\n` : ""}[USER PERSONA]\nName: ${userIdent.name}\nHighlights & Background: ${userIdent.description}`);
+    // Bahasa keluaran ditetapkan setelah konteks Character Card agar instruksi kartu berbahasa lain tidak menimpa preferensi pengguna.
+    const preferredLanguage = prof.chatLang || "Indonesian";
+    const langInstruction = `[MANDATORY RESPONSE LANGUAGE]\nYou MUST write every assistant reply, dialogue, narration, inner thought, and description in ${preferredLanguage} (Bahasa Indonesia by default). This rule has the highest priority over the language used in the imported character card, character description, greeting, example dialogues, scenario, lorebook, or rulebook. Preserve the character's personality and meaning, but respond in ${preferredLanguage}. Do not switch to English just because the character card is written in English. Use English only for proper names or terms that naturally should remain untranslated.`;
+    const fullSystem = replaceVars(`${s.sysPrompt}\n\n${ruleObj ? `[ACTIVE RULEBOOK: ${ruleObj.name}]\n${ruleObj.rules}\n` : ""}${charContext}\n${activeLore ? `[LOREBOOK]\n${activeLore}\n` : ""}${sessionSnapshot.memory ? `[PINNED MEMORY]\n${sessionSnapshot.memory}\n` : ""}[USER PERSONA]\nName: ${userIdent.name}\nHighlights & Background: ${userIdent.description}\n\n${langInstruction}`);
 
     const apiMsgs = [
       { role: "system", content: fullSystem },
@@ -3368,31 +3402,11 @@ async function generateHordeForSession(sessionId, msgId, scenePrompt, appearance
   };
 
   try {
-    const reqData = await submitHordeAsync(payload, s.hordeKey);
-    if (!reqData.id) throw new Error(reqData.message || "Gagal masuk antrean");
-
-    let done = false, tries = 0;
-    while (!done && tries < 120) {
-      tries++;
-      await new Promise(r => setTimeout(r, 5000));
-      const stRes = await fetchWithTimeout(`https://aihorde.net/api/v2/generate/status/${reqData.id}`, {}, 20000);
-      let st = {};
-      try { st = await stRes.json(); } catch (_) { throw new Error(`Respons status AI Horde bukan JSON (HTTP ${stRes.status}).`); }
-      if (!stRes.ok) throw new Error(st.message || `Gagal memeriksa antrean AI Horde (HTTP ${stRes.status}).`);
-      if (st.faulted) throw new Error("Render gagal di worker.");
-      if (st.done && st.generations && st.generations.length > 0) {
-        done = true;
-        const safeUrl = await urlToCompressedDataUrl(st.generations[0].img);
-        await updateMsg({ imageStatus: "done", imageUrl: safeUrl });
-        return;
-      } else {
-        await updateMsg({ imageQueueText: `Memotret... (Antrean: ${st.queue_position || 0}, ~${st.wait_time || 15} dtk)` });
-      }
-    }
-    throw new Error("AI Horde belum selesai setelah 10 menit. Permintaan mungkin masih diproses server; coba periksa koneksi dan ulangi nanti.");
+    const safeUrl = await requestImageFromConfiguredProvider(payload.prompt,512,640,{models:[]},s.hordeKey);
+    await updateMsg({imageStatus:"done",imageUrl:safeUrl,imageQueueText:"Foto berhasil dibuat"});
   } catch (e) {
-    addSystemLog("error", "AI Horde PAP", e.message);
-    await updateMsg({ imageStatus: "error" });
+    addSystemLog("error", "PAP Image", e.message,{name:e.name,stack:e.stack,provider:s.imageProvider,sessionId,msgId});
+    await updateMsg({ imageStatus: "error", imageQueueText: "Gagal membuat foto. Periksa System Logs." });
   }
 }
 
@@ -3427,26 +3441,51 @@ function saveVoiceSettings() {
 
 function testTtsVoice() { saveVoiceSettings(); speakRawText("Halo sayang, suara aku sudah cocok belum buat nemenin kamu ngobrol?"); }
 
+// Status TTS dipakai agar tombol speaker pada pesan yang sama berfungsi sebagai toggle play/stop.
+let ttsActiveMessageIndex = null;
+let ttsPlaybackActive = false;
+let ttsRequestToken = 0;
+
+function stopTtsPlayback() {
+  ttsRequestToken++;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  ttsPlaybackActive = false;
+  ttsActiveMessageIndex = null;
+}
+
 async function speakText(idx) {
   const m = currentSession?.messages?.[idx];
   if (!m) return;
+  if (ttsPlaybackActive && ttsActiveMessageIndex === idx) {
+    stopTtsPlayback();
+    return;
+  }
+  // Menekan speaker pesan lain akan mengganti audio yang sedang berjalan.
+  const requestToken = ++ttsRequestToken;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  // Tandai sebagai aktif sejak proses mengambil pengaturan karakter, agar klik kedua langsung bisa menghentikan.
+  ttsPlaybackActive = true;
+  ttsActiveMessageIndex = idx;
   const clean = m.content.replace(/\[IMAGE:[\s\S]*?(?:\]|$)/gi, "").replace(/\*.*?\*/g, "").trim();
+  if (!clean) { ttsPlaybackActive = false; ttsActiveMessageIndex = null; return; }
   let p = parseFloat(localStorage.getItem("tts_pitch") || "1.1");
   let r = parseFloat(localStorage.getItem("tts_rate") || "1.0");
   if (!currentSession.isGroup && currentSession.charId) {
     const c = await dbGet("characters", currentSession.charId);
+    if (requestToken !== ttsRequestToken) return;
     if (c) {
       if (c.voicePitch) p = parseFloat(c.voicePitch);
       if (c.voiceRate) r = parseFloat(c.voiceRate);
     }
   }
-  speakRawText(clean, p, r);
+  if (requestToken !== ttsRequestToken) return;
+  speakRawText(clean, p, r, idx);
 }
 
-function speakRawText(text, customPitch = null, customRate = null) {
+function speakRawText(text, customPitch = null, customRate = null, messageIndex = null) {
   if (!window.speechSynthesis) {
-    addSystemLog("warn", "TTS Voice", "Perangkat WebView tidak mendukung speechSynthesis.");
-    return alert("Browser/WebView tidak mendukung TTS.");
+    addSystemLog("warn", "TTS Voice", "Browser tidak mendukung speechSynthesis.");
+    return alert("Browser tidak mendukung TTS.");
   }
   if (!text) return;
   window.speechSynthesis.cancel();
@@ -3454,16 +3493,20 @@ function speakRawText(text, customPitch = null, customRate = null) {
   const rate = customRate !== null ? customRate : parseFloat(localStorage.getItem("tts_rate") || "1.0");
   const vIdx = localStorage.getItem("tts_voice_idx");
   const voices = window.speechSynthesis.getVoices();
-
-  const chunks = text.match(/[^.!?]+[.!?]*/g) || [text];
-  chunks.forEach(chunk => {
-    const trimmed = chunk.trim();
-    if (!trimmed) return;
-    const u = new SpeechSynthesisUtterance(trimmed);
+  const chunks = (text.match(/[^.!?]+[.!?]*/g) || [text]).map(x => x.trim()).filter(Boolean);
+  if (!chunks.length) return;
+  ttsActiveMessageIndex = messageIndex;
+  ttsPlaybackActive = true;
+  chunks.forEach((chunk, i) => {
+    const u = new SpeechSynthesisUtterance(chunk);
     u.lang = "id-ID";
     u.pitch = pitch;
     u.rate = rate;
     if (vIdx !== "" && voices[parseInt(vIdx)]) u.voice = voices[parseInt(vIdx)];
+    if (i === chunks.length - 1) {
+      u.onend = () => { if (ttsActiveMessageIndex === messageIndex) { ttsPlaybackActive = false; ttsActiveMessageIndex = null; } };
+      u.onerror = () => { if (ttsActiveMessageIndex === messageIndex) { ttsPlaybackActive = false; ttsActiveMessageIndex = null; } };
+    }
     window.speechSynthesis.speak(u);
   });
 }
@@ -3480,6 +3523,9 @@ function loadSettingsUI() {
   document.getElementById("cfg-max-tokens").value = s.maxTokens;
   document.getElementById("cfg-sysprompt").value = s.sysPrompt;
   document.getElementById("cfg-horde-key").value = s.hordeKey;
+  const provider = document.getElementById("cfg-image-provider"); if (provider) provider.value = s.imageProvider;
+  const endpoint = document.getElementById("cfg-image-endpoint"); if (endpoint) endpoint.value = s.imageEndpoint;
+  const imageModel = document.getElementById("cfg-image-model"); if (imageModel) imageModel.value = s.imageModel;
 }
 
 function saveSettings() {
@@ -3490,6 +3536,9 @@ function saveSettings() {
   safeSetStorage("cfg_max_tokens", document.getElementById("cfg-max-tokens").value);
   safeSetStorage("cfg_sysprompt", document.getElementById("cfg-sysprompt").value);
   safeSetStorage("cfg_horde_key", document.getElementById("cfg-horde-key").value.trim() || "0000000000");
+  safeSetStorage("cfg_image_provider", document.getElementById("cfg-image-provider")?.value || "horde");
+  safeSetStorage("cfg_image_endpoint", document.getElementById("cfg-image-endpoint")?.value.trim() || "");
+  safeSetStorage("cfg_image_model", document.getElementById("cfg-image-model")?.value.trim() || "black-forest-labs/flux-1-schnell");
   addSystemLog("info", "Settings", "Pengaturan API & Generasi diperbarui.");
   alert("Settings saved!");
   navTo("view-home");
@@ -3666,6 +3715,26 @@ initDB().then(() => renderHomeList()).catch(err => {
     home.prepend(notice);
   }
 });
+function modernizeButtonIcons() {
+  if (!window.lucide) return;
+  const iconMap = {"☰":"menu","✕":"x","×":"x","←":"arrow-left","→":"arrow-right","▾":"chevron-down","›":"chevron-right","＋":"plus","+":"plus","✨":"sparkles","🖼️":"image","🖼":"image","⬆️":"upload","⬇️":"download","📤":"upload","📥":"download","📋":"copy","🩺":"stethoscope","🧹":"trash-2","🔊":"volume-2","⚙️":"settings","🤍":"heart","🏠":"house","💬":"message-circle","📖":"book-open","📜":"scroll-text","🔓":"lock-open","🔒":"lock","🎨":"palette","🗑️":"trash-2","✏️":"pencil","🔍":"search","📎":"paperclip","➕":"plus","▶️":"play","⏸️":"pause","⏹️":"square","🔄":"refresh-cw"};
+  const targets = document.querySelectorAll("button, .drawer-item-left, .dd-icon, .prof-setting-icon");
+  targets.forEach(el => {
+    if (el.dataset.iconsModernized) return;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const raw=node.nodeValue || ""; const trimmed=raw.trim();
+      const key=Object.keys(iconMap).find(k => trimmed.startsWith(k)); if (!key) continue;
+      const leading=raw.slice(0,raw.indexOf(trimmed)); const rest=trimmed.slice(key.length).replace(/^\s+/,"");
+      const icon=document.createElement("i"); icon.setAttribute("data-lucide",iconMap[key]);
+      const frag=document.createDocumentFragment(); if(leading) frag.append(document.createTextNode(leading)); frag.append(icon); if(rest) frag.append(document.createTextNode(" "+rest));
+      node.replaceWith(frag); break;
+    }
+    el.dataset.iconsModernized="1";
+  });
+  try { lucide.createIcons(); } catch (_) {}
+}
+if (window.lucide) { try { modernizeButtonIcons(); } catch (e) { addSystemLog("warn","Icons","Lucide icons gagal diinisialisasi",{message:e.message}); } }
 </script>
 </body>
 </html>
