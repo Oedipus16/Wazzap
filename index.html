@@ -3243,48 +3243,54 @@ async function callOpenRouterWithFallback(apiKey, primaryModel, messages, temper
   const tryRequest = async (modelId) => {
     const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://localhost",
-        "X-Title": "WazzappSpicy"
-      },
+      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json", "HTTP-Referer": location.origin || "https://localhost", "X-Title": "Wazzapp" },
       body: JSON.stringify({ model: modelId, messages, temperature, max_tokens: maxTokens })
     }, 45000);
-    const data = await res.json();
+    const responseText = await res.text();
+    let data = {};
+    try { data = responseText ? JSON.parse(responseText) : {}; }
+    catch (_) {
+      const err = new Error(`OpenRouter mengirim respons bukan JSON (HTTP ${res.status}).`);
+      err.status = res.status; err.diagnostic = { model: modelId, status: res.status, responsePreview: responseText.slice(0, 500) }; throw err;
+    }
     if (!res.ok || data.error) {
-      const errMsg = data?.error?.message || `HTTP ${res.status}`;
-      const err = new Error(errMsg);
+      const pe = data?.error || {};
+      const err = new Error(pe.message || pe.code || `HTTP ${res.status}`);
       err.status = res.status;
+      err.diagnostic = { model: modelId, status: res.status, errorCode: pe.code || null, errorMetadata: pe.metadata || null, provider: pe.metadata?.provider_name || pe.metadata?.provider || null };
       throw err;
     }
-    const content = data?.choices?.[0]?.message?.content;
-    // OpenRouter dapat mengembalikan content sebagai string atau array blok teks.
-    const raw = Array.isArray(content)
-      ? content.map(part => typeof part === "string" ? part : (part?.text || "")).join("\n")
-      : (typeof content === "string" ? content : "");
+    const choice = data?.choices?.[0] || {};
+    const content = choice?.message?.content;
+    const raw = Array.isArray(content) ? content.map(part => typeof part === "string" ? part : (part?.text || "")).join("\n") : (typeof content === "string" ? content : "");
     const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
     if (!cleaned) {
-      const err = new Error(`Model ${modelId} mengembalikan content kosong (finish_reason: ${data?.choices?.[0]?.finish_reason || "tidak diketahui"}).`);
-      err.status = 502; // treat empty model output as a retryable provider failure
+      const err = new Error(`Model ${modelId} tidak mengirim teks (finish_reason: ${choice.finish_reason || "tidak diketahui"}).`);
+      err.status = 502;
+      err.diagnostic = { model: modelId, status: res.status, finishReason: choice.finish_reason || null, hasMessage: !!choice.message, messageRole: choice.message?.role || null, hasToolCalls: !!choice.message?.tool_calls?.length, usage: data?.usage || null, responseId: data?.id || null };
       throw err;
     }
     return cleaned;
   };
-
   try {
     const answer = await tryRequest(selectedModel);
-    addSystemLog("info", "OpenRouter", "Balasan model diterima", {model:selectedModel, chars:answer.length});
+    addSystemLog("info", "OpenRouter", "Balasan model diterima", { model: selectedModel, chars: answer.length });
     return answer;
-  } catch (err) {
-    addSystemLog("warn", "OpenRouter", `Model (${selectedModel}) gagal (${err.message}).`, {status:err.status || null});
-    if (selectedModel !== "openrouter/free" && [404, 408, 429, 500, 502, 503, 504].includes(err.status)) {
+  } catch (primaryErr) {
+    addSystemLog("warn", "OpenRouter", `Model utama (${selectedModel}) gagal: ${primaryErr.message}`, primaryErr.diagnostic || { status: primaryErr.status || null });
+    if (selectedModel !== "openrouter/free" && [404, 408, 429, 500, 502, 503, 504].includes(primaryErr.status)) {
       addSystemLog("info", "OpenRouter", "Mencoba router model gratis sebagai fallback.");
-      const fallback = await tryRequest("openrouter/free");
-      addSystemLog("info", "OpenRouter", "Fallback berhasil", {model:"openrouter/free",chars:fallback.length});
-      return fallback;
+      try {
+        const fallback = await tryRequest("openrouter/free");
+        addSystemLog("info", "OpenRouter", "Fallback berhasil", { model: "openrouter/free", chars: fallback.length });
+        return fallback;
+      } catch (fallbackErr) {
+        addSystemLog("error", "OpenRouter Fallback", `Fallback openrouter/free gagal: ${fallbackErr.message}`, fallbackErr.diagnostic || { status: fallbackErr.status || null });
+        const err = new Error(`Model utama gagal (${primaryErr.message}); fallback openrouter/free juga gagal (${fallbackErr.message}). Buka System Logs > Detail teknis untuk penyebabnya.`);
+        err.status = fallbackErr.status || primaryErr.status; throw err;
+      }
     }
-    throw err;
+    throw primaryErr;
   }
 }
 
