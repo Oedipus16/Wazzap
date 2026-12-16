@@ -3258,17 +3258,31 @@ async function callOpenRouterWithFallback(apiKey, primaryModel, messages, temper
       err.status = res.status;
       throw err;
     }
-    const raw = data?.choices?.[0]?.message?.content || "";
-    return raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    const content = data?.choices?.[0]?.message?.content;
+    // OpenRouter dapat mengembalikan content sebagai string atau array blok teks.
+    const raw = Array.isArray(content)
+      ? content.map(part => typeof part === "string" ? part : (part?.text || "")).join("\n")
+      : (typeof content === "string" ? content : "");
+    const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    if (!cleaned) {
+      const err = new Error(`Model ${modelId} mengembalikan content kosong (finish_reason: ${data?.choices?.[0]?.finish_reason || "tidak diketahui"}).`);
+      err.status = 502; // treat empty model output as a retryable provider failure
+      throw err;
+    }
+    return cleaned;
   };
 
   try {
-    return await tryRequest(selectedModel);
+    const answer = await tryRequest(selectedModel);
+    addSystemLog("info", "OpenRouter", "Balasan model diterima", {model:selectedModel, chars:answer.length});
+    return answer;
   } catch (err) {
-    addSystemLog("warn", "OpenRouter", `Model (${selectedModel}) gagal (${err.message}).`);
+    addSystemLog("warn", "OpenRouter", `Model (${selectedModel}) gagal (${err.message}).`, {status:err.status || null});
     if (selectedModel !== "openrouter/free" && [404, 408, 429, 500, 502, 503, 504].includes(err.status)) {
       addSystemLog("info", "OpenRouter", "Mencoba router model gratis sebagai fallback.");
-      return await tryRequest("openrouter/free");
+      const fallback = await tryRequest("openrouter/free");
+      addSystemLog("info", "OpenRouter", "Fallback berhasil", {model:"openrouter/free",chars:fallback.length});
+      return fallback;
     }
     throw err;
   }
@@ -3330,7 +3344,12 @@ async function fetchAiReply(isContinue = false, options = {}) {
     // Bahasa keluaran ditetapkan setelah konteks Character Card agar instruksi kartu berbahasa lain tidak menimpa preferensi pengguna.
     const preferredLanguage = prof.chatLang || "Indonesian";
     const langInstruction = `[MANDATORY RESPONSE LANGUAGE]\nYou MUST write every assistant reply, dialogue, narration, inner thought, and description in ${preferredLanguage} (Bahasa Indonesia by default). This rule has the highest priority over the language used in the imported character card, character description, greeting, example dialogues, scenario, lorebook, or rulebook. Preserve the character's personality and meaning, but respond in ${preferredLanguage}. Do not switch to English just because the character card is written in English. Use English only for proper names or terms that naturally should remain untranslated.`;
-    const fullSystem = replaceVars(`${s.sysPrompt}\n\n${ruleObj ? `[ACTIVE RULEBOOK: ${ruleObj.name}]\n${ruleObj.rules}\n` : ""}${charContext}\n${activeLore ? `[LOREBOOK]\n${activeLore}\n` : ""}${sessionSnapshot.memory ? `[PINNED MEMORY]\n${sessionSnapshot.memory}\n` : ""}[USER PERSONA]\nName: ${userIdent.name}\nHighlights & Background: ${userIdent.description}\n\n${langInstruction}`);
+    const latestUserText = [...sessionSnapshot.messages].reverse().find(m => m.role === "user")?.content || "";
+    const photoRequest = /\b(pap|foto|photo|picture|image|gambar|selfie|potret|portrait|kirim\s+(?:aku\s+)?foto|lihat\s+foto)\b/i.test(latestUserText);
+    const imageProtocol = photoRequest
+      ? `\n\n[CHAT IMAGE REQUEST PROTOCOL] The user explicitly requested a picture. Reply naturally in ${preferredLanguage}, then append exactly one image instruction on a new line in this format: [IMAGE: a concise safe visual description]. The image must be age-appropriate, fully clothed, non-sexual, and non-suggestive. Never request or generate nude or intimate imagery. Do not omit the [IMAGE: ...] marker for a valid safe photo request.`
+      : "";
+    const fullSystem = replaceVars(`${s.sysPrompt}\n\n${ruleObj ? `[ACTIVE RULEBOOK: ${ruleObj.name}]\n${ruleObj.rules}\n` : ""}${charContext}\n${activeLore ? `[LOREBOOK]\n${activeLore}\n` : ""}${sessionSnapshot.memory ? `[PINNED MEMORY]\n${sessionSnapshot.memory}\n` : ""}[USER PERSONA]\nName: ${userIdent.name}\nHighlights & Background: ${userIdent.description}\n\n${langInstruction}${imageProtocol}`);
 
     const apiMsgs = [
       { role: "system", content: fullSystem },
@@ -3353,12 +3372,22 @@ async function fetchAiReply(isContinue = false, options = {}) {
       const msgId = genId();
       const msgObj = { id: msgId, role: "assistant", senderName: responderName, content: reply, time: getTimeNow() };
       const imgMatch = reply.match(/\[IMAGE:\s*([\s\S]*?)(?:\]|$)/i);
-      if (imgMatch && imgMatch[1].trim()) { msgObj.imageStatus = "loading"; msgObj.imagePrompt = imgMatch[1].trim(); }
+      // If a user explicitly asks for a safe picture but the model forgets the marker,
+      // still start the configured image provider instead of silently returning text only.
+      const fallbackImagePrompt = photoRequest
+        ? `${responderAppearance ? responderAppearance + ", " : ""}a friendly fully clothed casual portrait selfie, natural expression, pleasant everyday setting, soft natural lighting, age-appropriate, non-sexual`
+        : "";
+      const imagePrompt = imgMatch?.[1]?.trim() || fallbackImagePrompt;
+      if (imagePrompt) {
+        msgObj.imageStatus = "loading";
+        msgObj.imagePrompt = imagePrompt;
+        if (!imgMatch) msgObj.content += "\n[IMAGE: " + imagePrompt + "]";
+      }
       sessLatest.messages.push(msgObj);
       sessLatest.updatedAt = Date.now();
       if (!await dbPut("sessions", sessLatest)) throw new Error("Gagal menyimpan balasan AI ke penyimpanan lokal.");
       if (activeSessionId === targetSessionId) { currentSession = sessLatest; renderChatMessages(); }
-      if (imgMatch && imgMatch[1].trim()) generateHordeForSession(targetSessionId, msgId, imgMatch[1].trim(), responderAppearance);
+      if (imagePrompt) generateHordeForSession(targetSessionId, msgId, imagePrompt, responderAppearance);
     }
   } catch (err) {
     if (options.previousReply) {
@@ -3369,7 +3398,7 @@ async function fetchAiReply(isContinue = false, options = {}) {
         if (activeSessionId === targetSessionId) { currentSession = restore; renderChatMessages(); }
       }
     }
-    addSystemLog("error", "Chat AI", err.message);
+    addSystemLog("error", "Chat AI", err.message, {name:err.name,status:err.status || null,stack:err.stack,model:s.orModel,mode:s.orMode});
     alert("Error AI: " + err.message);
   } finally {
     isSending = false;
